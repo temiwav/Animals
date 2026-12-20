@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, XCircle, Loader2, RefreshCw, AlertTriangle } from 'lucide-react'
-import { getIntegrationStatus, testIntegration, setBachsEnvironment, type IntegrationStatus } from '@/services/integrations'
+import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail, type IntegrationStatus } from '@/services/integrations'
 import { isApiConfigured } from '@/services/api'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { Button } from '@/components/ui'
@@ -63,6 +63,13 @@ export default function IntegrationsAdmin() {
   if (!isApiConfigured) return <ErrorBox>Worker API is not configured — set VITE_API_BASE_URL.</ErrorBox>
   if (isLoading) return <Loading />
   if (error || !data) return <ErrorBox>{(error as Error)?.message ?? 'Failed to load integration status.'}</ErrorBox>
+
+  const [testEmailMsg, setTestEmailMsg] = useState<string | null>(null)
+  const sendTest = async () => {
+    setTesting('test-email'); setTestEmailMsg(null); setErr(null)
+    try { const r = await sendTestEmail(); setTestEmailMsg(`Test email sent to ${r.to}.`) }
+    catch (e) { setErr((e as Error).message) } finally { setTesting(null) }
+  }
 
   const runTest = async (id: 'supabase' | 'bachs' | 'cloudinary' | 'email') => {
     setTesting(id); setErr(null)
@@ -126,9 +133,17 @@ export default function IntegrationsAdmin() {
           <Row label="Allowed origins" value={data.worker.frontendOrigin ?? '—'} ok={null} />
         </IntegrationCard>
 
-        <IntegrationCard title="Email" onTest={() => runTest('email')} testing={testing === 'email'} check={data.lastChecks?.email}>
-          <Row label="Provider" value={data.email.configured ? 'configured' : 'none'} ok={data.email.configured ? true : null} />
-          <p className="mt-3 text-xs text-ink/50">{data.email.note}</p>
+        <IntegrationCard title="Email — Resend" onTest={() => runTest('email')} testing={testing === 'email'} check={data.lastChecks?.resend}>
+          <Row label="API key (Worker secret)" value={data.email.apiKey} ok={data.email.apiKey === 'configured'} />
+          <Row label="Sender" value={data.email.sender ?? 'not configured'} ok={Boolean(data.email.sender)} />
+          <Row label="App base URL" value={data.email.appBaseUrl ?? '—'} ok={Boolean(data.email.appBaseUrl)} />
+          <Row label="Last sent" value={data.email.lastSent ? `${data.email.lastSent.kind} · ${new Date(data.email.lastSent.sentAt).toLocaleString()}` : 'none'} ok={data.email.lastSent ? true : null} />
+          <Row label="Last failure" value={data.email.lastFailed ? `${data.email.lastFailed.kind} · ${data.email.lastFailed.error ?? ''}` : 'none'} ok={data.email.lastFailed ? false : null} />
+          <p className="mt-3 text-xs text-ink/50">{data.email.note} Set RESEND_API_KEY, RESEND_FROM_EMAIL, RESEND_FROM_NAME and APP_BASE_URL as Worker secrets — never in VITE_* variables.</p>
+          <Button variant="ghost" size="sm" className="mt-2" onClick={sendTest} disabled={testing === 'test-email' || !data.email.configured}>
+            {testing === 'test-email' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Send test email to me
+          </Button>
+          {testEmailMsg && <p className="mt-2 text-xs text-green">{testEmailMsg}</p>}
         </IntegrationCard>
       </div>
 

@@ -5,6 +5,7 @@ import { ApiError } from './jwt.js'
 import { dbGet, dbList, dbRpc, dbInsert, now } from './db.js'
 import { audit, requireRole } from './handlers.js'
 import { str } from './validate.js'
+import { emailConfigured, senderHint, queueEmail } from './email.js'
 
 const b = (v) => (v ? 'configured' : 'missing')
 
@@ -72,7 +73,16 @@ export async function getIntegrationStatus(env, auth) {
       apiKey: b(env.CLOUDINARY_API_KEY),
       apiSecret: b(env.CLOUDINARY_API_SECRET),
     },
-    email: { configured: false, note: 'No transactional email provider is currently integrated.' },
+    email: {
+      provider: 'resend',
+      configured: emailConfigured(env),
+      apiKey: env.RESEND_API_KEY ? 'configured' : 'missing',
+      sender: senderHint(env),
+      appBaseUrl: env.APP_BASE_URL ?? null,
+      lastSent: (await dbList(env, 'email_log', "status=eq.sent&order=sentAt.desc&limit=1", 'kind,"sentAt"').catch(() => []))[0] ?? null,
+      lastFailed: (await dbList(env, 'email_log', "status=eq.failed&order=createdAt.desc&limit=1", 'kind,error,"createdAt"').catch(() => []))[0] ?? null,
+      note: 'Application emails (orders, payments, deliveries) send via Resend. Supabase Auth emails (confirm, reset) use Supabase’s own delivery unless SMTP is reconfigured.',
+    },
     lastChecks: checks?.data ?? {},
   }
 }
@@ -86,7 +96,7 @@ async function recordCheck(env, id, result) {
 
 export async function testIntegration(env, auth, body) {
   requireRole(auth, ['superAdmin'])
-  const id = str(body?.id, 'id')
+  let id = str(body?.id, 'id')
   let result
   try {
     if (id === 'supabase') {
@@ -114,8 +124,15 @@ export async function testIntegration(env, auth, body) {
       })
       if (!res.ok) throw new ApiError(502, `Cloudinary responded ${res.status} — check credentials.`)
       result = { ok: true, detail: `Usage API reachable for cloud "${env.CLOUDINARY_CLOUD_NAME}".` }
-    } else if (id === 'email') {
-      result = { ok: false, detail: 'No email provider configured — nothing to test.' }
+    } else if (id === 'email' || id === 'resend') {
+      if (!env.RESEND_API_KEY) throw new ApiError(400, 'RESEND_API_KEY is not configured — set the Worker secret first.')
+      if (!env.RESEND_FROM_EMAIL) throw new ApiError(400, 'RESEND_FROM_EMAIL is not configured.')
+      const res = await fetch('https://api.resend.com/domains', {
+        headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, Accept: 'application/json' },
+      })
+      if (res.status === 401 || res.status === 403) throw new ApiError(502, `Resend authentication failed (${res.status}) — check RESEND_API_KEY.`)
+      result = { ok: res.ok, detail: res.ok ? 'Resend API reachable; credentials valid. No email sent.' : `Resend responded ${res.status}.` }
+      id = 'resend'
     } else {
       throw new ApiError(400, 'Unknown integration.')
     }
@@ -125,6 +142,16 @@ export async function testIntegration(env, auth, body) {
   await recordCheck(env, id, result)
   await audit(env, auth.uid, 'integration.test', 'business_settings', id, { ok: result.ok })
   return result
+}
+
+// ------------------------------------------------------------- test email
+export async function sendTestEmail(env, auth) {
+  requireRole(auth, ['superAdmin'])
+  if (!auth.email) throw new ApiError(400, 'Your account has no email address.')
+  const r = await queueEmail(env, { kind: 'test', to: auth.email })
+  await audit(env, auth.uid, 'email.test', 'email_log', null, { ok: r.sent })
+  if (!r.sent) throw new ApiError(502, `Test email failed: ${r.reason}`)
+  return { sent: true, to: auth.email }
 }
 
 // ------------------------------------------------- Bachs environment switch

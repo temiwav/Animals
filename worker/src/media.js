@@ -47,9 +47,12 @@ async function purchasedAnimal(env, uid, animalId) {
 export async function getImageUploadSignature(env, auth, body) {
   requireRole(auth, ['superAdmin', 'storeManager'])
   const { cloud, key, secret } = cloudConfig(env)
-  const animalCode = str(body?.animalCode, 'animalCode', { max: 40 })
+  const animalCode = str(body?.animalCode, 'animalCode', { required: false, max: 40 })
   const timestamp = Math.floor(Date.now() / 1000)
-  const params = { timestamp, folder: `pawmart/animals/${animalCode}` }
+  const folder = body?.brand === true
+    ? 'pawmart/brand'                                       // logo etc — superAdmin/storeManager only
+    : `pawmart/animals/${animalCode ?? str(body?.animalCode, 'animalCode')}`
+  const params = { timestamp, folder }
   return {
     cloudName: cloud, apiKey: key, timestamp, ...params,
     signature: await cloudinarySignature(params, secret),

@@ -1,13 +1,13 @@
 # PawMart — Deployment
 
 Architecture: React frontend (any static host) + **Cloudflare Worker** API
-(`api/`) + Supabase Auth + Postgres. No Functions required.
+(`worker/`) + Supabase Auth + Postgres. No Functions required.
 
 ## Targets
 
 - **Frontend**: static host of choice. `vite build` → `dist/` — Cloudflare Pages, Vercel, Netlify.
   Cloudflare Pages/Vercel/Netlify all work.
-- **Backend**: `cd api && wrangler deploy` → `pawmart-api` Worker.
+- **Backend**: `cd worker && wrangler deploy` → `pawmart-api` Worker.
 - **Database**: Supabase Postgres — apply `supabase/migrations/*.sql` in the dashboard SQL editor (or `supabase db push`). See `docs/MIGRATION.md`.
 - **Cron**: reservation expiry runs automatically via `[triggers].crons` — no
   extra setup needed after `wrangler deploy`.
@@ -16,10 +16,10 @@ Architecture: React frontend (any static host) + **Cloudflare Worker** API
 
 ```bash
 # 0. One-time: authenticate CLIs
-cd api && wrangler login
+cd worker && wrangler login
 
 # 1. Secrets — run each separately, paste when prompted (never in files/Git)
-cd api
+cd worker
 wrangler secret put SUPABASE_SERVICE_ROLE_KEY  # Supabase → Settings → API → service_role
 wrangler secret put BACHS_API_KEY              # sk_sandbox_... first; sk_live_... later
 wrangler secret put BACHS_WEBHOOK_SECRET

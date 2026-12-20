@@ -5,6 +5,7 @@ import { ApiError } from './jwt.js'
 import { dbGet, dbPatch, dbInsert, dbRpc, rid } from './db.js'
 import { str, oneOf } from './validate.js'
 import { audit, requireRole } from './handlers.js'
+import { queueEmail } from './email.js'
 
 const STAFF = ['superAdmin', 'storeManager', 'orderManager']
 const DELIVERY_STAFF = ['superAdmin', 'deliveryManager', 'orderManager']
@@ -25,6 +26,8 @@ export async function adminUpdateOrderStatus(env, auth, body) {
     p_order_id: orderId, p_to: to, p_by: auth.uid, p_note: note ?? null,
   })
   await audit(env, auth.uid, 'admin_order_status', 'orders', orderId, { to })
+  const o = await dbGet(env, 'orders', orderId).catch(() => null)
+  if (o?.email) queueEmail(env, { kind: 'order-status', to: o.email, orderId: `${orderId}-${to}`, order: o, status: to }).catch(() => {})
   return { ok: true }
 }
 
@@ -53,5 +56,8 @@ export async function adminSaveDelivery(env, auth, body) {
     updatedAt: new Date().toISOString(),
   }, { upsert: true })
   await audit(env, auth.uid, 'admin_delivery_save', 'deliveries', deliveryId, { orderId, status: body?.status })
+  if (order.email && (body?.status === 'dispatched' || body?.status === 'in_transit' || body?.status === 'delivered')) {
+    queueEmail(env, { kind: 'order-status', to: order.email, orderId: `${orderId}-delivery-${body.status}`, order, status: `delivery ${body.status.replace('_', ' ')}` }).catch(() => {})
+  }
   return { deliveryId }
 }

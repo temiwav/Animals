@@ -24,8 +24,8 @@ variables, Vercel → Environment Variables, Netlify → Site settings → Env).
 
 ## B. Backend variables (Cloudflare Worker)
 
-Set with `wrangler secret put <NAME>` inside `api/` — **never** in `wrangler.toml`,
-`.env`, or Git. Non-secret vars live in `api/wrangler.toml [vars]`.
+Set with `wrangler secret put <NAME>` inside `worker/` — **never** in `wrangler.toml`,
+`.env`, or Git. Non-secret vars live in `worker/wrangler.toml [vars]`.
 
 | Variable | Purpose | Public/secret | Required | Where to obtain |
 |---|---|---|---|---|

@@ -1,5 +1,5 @@
-# api/.dev.vars — local `wrangler dev` secrets (GITIGNORED — never commit).
-# Copy this file to api/.dev.vars and fill values. Production uses
+# worker/.dev.vars — local `wrangler dev` secrets (GITIGNORED — never commit).
+# Copy this file to worker/.dev.vars and fill values. Production uses
 # `wrangler secret put <NAME>` — see docs/ENVIRONMENT_VARIABLES.md.
 
 SUPABASE_URL=https://<project-ref>.supabase.co
@@ -17,3 +17,8 @@ BACHS_BASE_URL=https://sandbox-api.bachs.io
 CLOUDINARY_CLOUD_NAME=
 CLOUDINARY_API_KEY=
 CLOUDINARY_API_SECRET=
+# Resend — transactional email (resend.com → API Keys). Sender domain must be verified.
+RESEND_API_KEY=
+RESEND_FROM_EMAIL=orders@<your-verified-domain>
+RESEND_FROM_NAME=PawMart
+APP_BASE_URL=https://animals-tfx6.vercel.app

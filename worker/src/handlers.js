@@ -5,6 +5,7 @@
 import { ApiError } from './jwt.js'
 import { dbGet, dbInsert, dbPatch, dbRpc, dbWhere, rid } from './db.js'
 import { validateCreateOrder, str, ValidationError } from './validate.js'
+import { queueEmail } from './email.js'
 
 const STAFF_ROLES = ['superAdmin', 'storeManager', 'veterinarian', 'orderManager', 'financeManager', 'deliveryManager']
 
@@ -55,6 +56,11 @@ export async function createOrder(env, auth, body) {
   })
   await audit(env, auth.uid, 'create_order', 'orders', result.orderId,
     { orderCode: result.orderCode, totalCents: result.totalCents })
+  const order = await dbGet(env, 'orders', result.orderId).catch(() => null)
+  if (order) {
+    queueEmail(env, { kind: 'order-confirmation', to: order.email ?? auth.email, orderId: result.orderId, order })
+      .catch(() => {}) // email must never break checkout
+  }
   return result
 }
 
@@ -63,6 +69,8 @@ export async function cancelOrder(env, auth, body) {
   const orderId = str(body?.orderId, 'orderId')
   await dbRpc(env, 'rpc_cancel_order', { p_order_id: orderId, p_uid: auth.uid, p_staff: staffFlag(auth) })
   await audit(env, auth.uid, 'cancel_order', 'orders', orderId)
+  const co = await dbGet(env, 'orders', orderId).catch(() => null)
+  if (co) queueEmail(env, { kind: 'order-status', to: co.email ?? auth.email, orderId, order: co, status: 'cancelled' }).catch(() => {})
   return { ok: true }
 }
 

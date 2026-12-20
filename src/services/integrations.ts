@@ -14,7 +14,16 @@ export interface IntegrationStatus {
     lastFailedPayment: { reference: string; updatedAt: string } | null
   }
   cloudinary: { cloudName: string | null; apiKey: string; apiSecret: string }
-  email: { configured: boolean; note: string }
+  email: {
+    provider: string
+    configured: boolean
+    apiKey: 'configured' | 'missing'
+    sender: string | null
+    appBaseUrl: string | null
+    lastSent: { kind: string; sentAt: string } | null
+    lastFailed: { kind: string; error: string | null; createdAt: string } | null
+    note: string
+  }
   lastChecks: Record<string, { ok: boolean; detail: string; at: string }>
 }
 
@@ -28,3 +37,6 @@ export const setBachsEnvironment = (environment: 'sandbox' | 'live') =>
     'setBachsEnvironment',
     { environment, confirm: `SWITCH_TO_${environment.toUpperCase()}` },
   )
+
+export const sendTestEmail = () =>
+  callApi<Record<string, never>, { sent: boolean; to: string }>('sendTestEmail', {})

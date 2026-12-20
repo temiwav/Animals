@@ -62,3 +62,8 @@ export const uploadMedicalDocument = (file: File, animalId: string, recordId: st
 /** Bundled inventory filtered by species (and optionally breed). */
 export const inventoryFor = (animalType?: string, breedSlug?: string) =>
   IMAGE_INVENTORY.filter((i) => (!animalType || i.animalType === animalType) && (!breedSlug || i.breedSlug === breedSlug))
+
+
+/** Store logo — brand folder, superAdmin/storeManager signature. */
+export const uploadBrandImage = (file: File) =>
+  signedUpload(file, 'getImageUploadSignature', { brand: 'true' })

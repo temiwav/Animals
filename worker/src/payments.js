@@ -75,6 +75,8 @@ async function markTransactionSuccessful(env, txRow, { chargeId, amountDecimal, 
     p_amount_cents: paidCents, p_event_id: eventId ?? null,
   })
   await audit(env, 'system', 'payment_success', 'transactions', txRow.id, { chargeId, eventId })
+  const o = await dbGet(env, 'orders', txRow.orderId).catch(() => null)
+  if (o?.email) queueEmail(env, { kind: 'payment-success', to: o.email, orderId: txRow.orderId, order: o, tx: { ...txRow, amountCents: paidCents } }).catch(() => {})
   return result
 }
 
@@ -164,6 +166,10 @@ export async function bachsWebhook(request, env0) {
       const tx = d.checkout_id
         ? (await dbWhere(env, 'transactions', 'checkoutId', d.checkout_id, 'limit=1'))[0]
         : null
+      if (tx) {
+        const o = await dbGet(env, 'orders', tx.orderId).catch(() => null)
+        if (o?.email) queueEmail(env, { kind: 'payment-failed', to: o.email, orderId: tx.orderId, order: o }).catch(() => {})
+      }
       if (tx && tx.status === 'processing') {
         await dbPatch(env, 'transactions', `id=eq.${tx.id}`, { status: 'failed', updatedAt: new Date().toISOString() })
         // Animal stays 'reserved' — cron expiry or cancelOrder releases it.
@@ -207,5 +213,7 @@ export async function refundPayment(env0, auth, body) {
     amountCents, reason, idempotencyKey: `refund-${transactionId}`,
   })
   await audit(env, auth.uid, 'refund_payment', 'transactions', transactionId, { refundId: refund.refund_id, amountCents })
+  const o = await dbGet(env, 'orders', t.orderId).catch(() => null)
+  if (o?.email) queueEmail(env, { kind: 'refund', to: o.email, orderId: t.orderId, order: o, tx: { amountCents: amountCents ?? t.amountCents } }).catch(() => {})
   return { refundId: refund.refund_id, status: refund.status }
 }
