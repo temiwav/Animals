@@ -80,3 +80,24 @@ All notable changes to this project will be documented in this file.
   catalogue seeded via `scripts/seed-firestore-cli.mjs` (CLI OAuth token).
 - Pending: Storage setup in Console (blocks `storage.rules` deploy), Blaze
   plan (blocks functions deploy), Java for emulator tests.
+
+### Added — Phase 4: core ecommerce
+- Cloud cart/wishlist/saved-for-later persisted to `users/{uid}/cart|wishlist|saved`
+  on sign-in (guest selections merged into cloud).
+- `src/data/countries.ts` — US/UK/EU destinations with dynamic state/region
+  selectors (50 US states + DC, UK nations, free-text for EU).
+- `src/lib/pricing.ts` — delivery fees + POD split as pure functions; delivery
+  fees and POD percentage read from `businessSettings` (`deliveryFees`,
+  `podCommitmentPct` — both seeded live).
+- Checkout: full customer/delivery form, coupon field calling
+  `calculateDiscount`, real `createOrder` submission with idempotency key,
+  order-code confirmation; clear error when functions aren't deployed yet.
+- `createOrder` function: delivery fees from `businessSettings`, coupon
+  validated inside the order transaction, `deliveryAddress` snapshot stored.
+- Orders page: expandable order cards with item snapshots, payment method,
+  POD split, status history access — rules updated so customers read their
+  own order items/statusHistory (deployed).
+- Route-level code splitting (lazy pages); main bundle 1.14→1.08 MB with
+  per-page chunks.
+- Still blocked (unchanged): Firebase Storage setup in Console; Blaze plan
+  for functions deploy; Java for emulator tests.

@@ -4,14 +4,29 @@ import { callable } from '@/lib/firebase/functions'
 // backend performs Firestore transactions; the client never writes
 // inventory or financial fields directly.
 
+export interface DeliveryAddressInput {
+  recipient: string
+  country: string
+  region?: string
+  street: string
+  city: string
+  postal: string
+  landmark?: string
+  instructions?: string
+  lat?: number
+  lng?: number
+}
+
 export interface CreateOrderRequest {
   animalIds: string[] // Firestore animal document ids
   deliveryMethod: 'standard' | 'express' | 'pickup'
   addressId?: string
+  deliveryAddress?: DeliveryAddressInput
   recipientName?: string
   email?: string
   phone?: string
   notes?: string
+  couponCode?: string
   paymentMethod: 'bachs' | 'pod'
   idempotencyKey?: string
 }

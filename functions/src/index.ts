@@ -13,7 +13,7 @@ import {
 initializeApp()
 
 const RESERVATION_TTL_MIN = 30
-const DELIVERY_FEES: Record<string, number> = { standard: 14900, express: 29900, pickup: 0 }
+const DEFAULT_DELIVERY_FEES = { standardFeeCents: 4900, expressMultiplier: 2, pickupFeeCents: 0 }
 
 // ---------------------------------------------------------------- reserveAnimal
 // Transactionally reserves a single animal. The Firestore transaction is the
@@ -114,6 +114,13 @@ export const createOrder = onCall(async (req) => {
   }
 
   const result = await db().runTransaction(async (tx) => {
+    // 0. Delivery fees from business settings (admin-configured, not client input).
+    const feeSnap = await tx.get(db().collection('businessSettings').doc('deliveryFees'))
+    const fees = feeSnap.exists ? { ...DEFAULT_DELIVERY_FEES, ...feeSnap.data() } : DEFAULT_DELIVERY_FEES
+    const deliveryFee = deliveryMethod === 'express'
+      ? fees.standardFeeCents * fees.expressMultiplier
+      : deliveryMethod === 'pickup' ? fees.pickupFeeCents : fees.standardFeeCents
+
     // 1. Lock + validate animals, compute subtotal from DB prices.
     let subtotal = 0
     const animals: { id: string; code: string; name: string; priceCents: number }[] = []
@@ -129,11 +136,28 @@ export const createOrder = onCall(async (req) => {
       animals.push({ id, code: a.animalCode, name: a.name, priceCents: a.priceCents })
     }
 
-    // 2. Auto discounts that apply to all items.
+    // 2a. Optional coupon validated inside the transaction.
+    let discount = 0
+    const couponCode = typeof d.couponCode === 'string' ? d.couponCode.trim().toUpperCase() : ''
+    if (couponCode) {
+      const cSnap = await tx.get(
+        db().collection('coupons').where('code', '==', couponCode).where('active', '==', true).limit(1),
+      )
+      if (cSnap.empty) throw new HttpsError('failed-precondition', 'Invalid or expired coupon.')
+      const disc = (await tx.get(db().collection('discounts').doc(cSnap.docs[0].data().discountId))).data()
+      if (!disc?.active) throw new HttpsError('failed-precondition', 'Promotion inactive.')
+      if (disc.minSpendCents && subtotal < disc.minSpendCents) {
+        throw new HttpsError('failed-precondition', 'Coupon minimum spend not met.')
+      }
+      discount = disc.type === 'percentage'
+        ? Math.round(subtotal * disc.value / 100)
+        : Math.min(disc.value ?? 0, subtotal)
+    }
+
+    // 2b. Auto discounts that apply to all items.
     const discountsSnap = await tx.get(
       db().collection('discounts').where('active', '==', true).where('appliesTo', '==', 'all'),
     )
-    let discount = 0
     for (const doc of discountsSnap.docs) {
       const disc = doc.data()
       if (disc.minSpendCents && subtotal < disc.minSpendCents) continue
@@ -146,7 +170,6 @@ export const createOrder = onCall(async (req) => {
     }
     discount = Math.min(discount, subtotal)
 
-    const deliveryFee = DELIVERY_FEES[deliveryMethod]
     const total = subtotal - discount + deliveryFee
 
     // 3. POD commitment fee split from businessSettings.
@@ -171,6 +194,19 @@ export const createOrder = onCall(async (req) => {
       recipientName: d.recipientName ?? null, email: d.email ?? null,
       phone: d.phone ?? null, notes: d.notes ?? null,
       addressId: d.addressId ?? null,
+      deliveryAddress: d.deliveryAddress && typeof d.deliveryAddress === 'object' ? {
+        recipient: String(d.deliveryAddress.recipient ?? '').slice(0, 120),
+        country: String(d.deliveryAddress.country ?? '').slice(0, 4),
+        region: String(d.deliveryAddress.region ?? '').slice(0, 80),
+        street: String(d.deliveryAddress.street ?? '').slice(0, 200),
+        city: String(d.deliveryAddress.city ?? '').slice(0, 80),
+        postal: String(d.deliveryAddress.postal ?? '').slice(0, 20),
+        landmark: String(d.deliveryAddress.landmark ?? '').slice(0, 200),
+        instructions: String(d.deliveryAddress.instructions ?? '').slice(0, 500),
+        lat: typeof d.deliveryAddress.lat === 'number' ? d.deliveryAddress.lat : null,
+        lng: typeof d.deliveryAddress.lng === 'number' ? d.deliveryAddress.lng : null,
+      } : null,
+      couponCode: couponCode || null,
       idempotencyKey: idem,
       placedAt: FieldValue.serverTimestamp(),
       summary: { orderId: oRef.id, orderCode, subtotalCents: subtotal,
