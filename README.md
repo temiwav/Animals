@@ -58,4 +58,4 @@ Without `.env.local` the app runs on the bundled demo catalogue (marked
 
 ## Status
 
-Phase 2 (Firebase migration) complete — see `PROGRESS.md`.
+Phase 3 (Firebase auth + customer accounts) complete — see `PROGRESS.md`.

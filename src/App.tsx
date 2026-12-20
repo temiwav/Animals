@@ -1,5 +1,7 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider, Navigate } from 'react-router-dom'
 import { ShopProvider } from '@/store/shop'
+import { AuthProvider } from '@/contexts/AuthContext'
+import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { Layout } from '@/components/layout/Layout'
 import Home from '@/pages/Home'
 import Shop, { Dogs, Cats } from '@/pages/Shop'
@@ -26,16 +28,17 @@ const router = createBrowserRouter([
       { path: '/breeds/:slug', element: <BreedLanding /> },
       { path: '/offers', element: <Offers /> },
       { path: '/animal/:id', element: <AnimalDetail /> },
-      { path: '/wishlist', element: <Wishlist /> },
+      { path: '/wishlist', element: <ProtectedRoute><Wishlist /></ProtectedRoute> },
       { path: '/cart', element: <Cart /> },
-      { path: '/checkout', element: <Checkout /> },
+      { path: '/checkout', element: <ProtectedRoute><Checkout /></ProtectedRoute> },
       { path: '/login', element: <Login /> },
       { path: '/register', element: <Register /> },
       { path: '/forgot-password', element: <ForgotPassword /> },
       { path: '/reset-password', element: <ResetPassword /> },
       { path: '/verify-email', element: <VerifyEmail /> },
-      { path: '/account', element: <Account /> },
-      { path: '/orders', element: <Orders /> },
+      { path: '/account', element: <ProtectedRoute><Account /></ProtectedRoute> },
+      { path: '/orders', element: <ProtectedRoute><Orders /></ProtectedRoute> },
+      { path: '/medical-records', element: <Navigate to="/account" replace /> },
       { path: '/about', element: <About /> },
       { path: '/contact', element: <Contact /> },
       { path: '*', element: <NotFound /> },
@@ -50,9 +53,11 @@ const queryClient = new QueryClient()
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ShopProvider>
-        <RouterProvider router={router} />
-      </ShopProvider>
+      <AuthProvider>
+        <ShopProvider>
+          <RouterProvider router={router} />
+        </ShopProvider>
+      </AuthProvider>
     </QueryClientProvider>
   )
 }

@@ -4,8 +4,8 @@
 | --- | --- | --- | --- |
 | 0 | Audit, branding, interface spec, architecture, docs | ✅ Complete | docs/ROADMAP.md + this file |
 | 1 | Frontend foundation (Frisk-style UI) | ✅ Complete | Customer storefront, demo data, local cart/wishlist |
-| 2 | Backend | ✅ Firebase migration | Supabase removed → Firebase: Firestore schema+rules+indexes, Storage rules, Functions v2, services wired; deploy blocked pending Firestore API enablement (docs/FIREBASE_SETUP.md) |
-| 3 | Auth & customer accounts | ⬜ | — |
+| 2 | Backend | ✅ Firebase migration | Supabase removed → Firebase. Firestore rules+indexes **deployed**; DEMO-* catalogue seeded live; Storage setup + Blaze for functions pending owner |
+| 3 | Auth & customer accounts | ✅ Complete (frontend + rules) | Email/password + Google only; profiles, protected routes, verification & reset flows; live flows await provider confirmation |
 | 4 | Catalogue, cart, checkout | ⬜ | — |
 | 5 | Bachs payments & finance | ⬜ | — |
 | 6 | Admin & veterinary dashboards | ⬜ | — |

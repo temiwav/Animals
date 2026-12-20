@@ -1,40 +1,55 @@
 # PawMart — Authentication
 
-Provider: **Supabase Auth**.
+Provider: **Firebase Authentication** (project `animal-global`).
 
-## Methods
+## Approved methods (Phase 3)
 
 | Method | Notes |
 | --- | --- |
-| Email + password | Email verification required before checkout. |
-| Google OAuth | Supabase provider config. |
-| Facebook OAuth | Supabase provider config. |
-| Apple OAuth | Supabase provider; universal sign-in where supported. |
-| Phone + OTP | Supabase phone provider (e.g. Twilio) — credentials pending. |
+| Email + password | Registration, login, email verification, forgot/reset password, resend verification. |
+| Google OAuth | `GoogleAuthProvider` via popup, with redirect fallback. |
 
-## Flows
+Facebook, Apple and phone/OTP authentication are **not part of this application** and are not configured.
 
-- Sign up → `profiles` row created by `handle_new_user` trigger; welcome email.
-- Email verification, resend verification, forgot/reset password via Supabase
-  emails **replaced by Resend-branded templates** (custom SMTP / auth hooks).
-- OAuth callback at `/auth/callback`; PKCE flow via supabase-js.
-- Logout: `supabase.auth.signOut()` + query-cache clear.
-- Guest cart: anonymous `session_token`; merged into user cart on login
-  (`merge_cart` RPC; conflict → keep newest reservation that is still valid).
-- Sessions: supabase-js auto-refresh; `onAuthStateChange` drives UI state.
-- Password management in `/account/security` (change with re-auth).
+## Frontend implementation
+
+- `src/lib/firebase/auth.ts` — initialized Auth instance.
+- `src/services/auth.ts` — sign-in wrappers + `friendlyAuthError` (customer-safe messages for invalid credentials, unverified email, disabled accounts, popup issues, rate limiting, network failures).
+- `src/services/users.ts` — `users/{uid}` profile creation/reads/updates and address subcollection CRUD.
+- `src/contexts/AuthContext.tsx` — `onAuthStateChanged` listener, profile loading, `needsVerification` (password users only — Google-verified users are not forced through a second check), `suspended` state.
+- `src/components/ProtectedRoute.tsx` — redirects unauthenticated users to `/login` preserving `state.from`; blocks suspended and unverified accounts.
+
+## Registration flow
+
+1. `createUserWithEmailAndPassword` → `updateProfile` displayName → `sendEmailVerification`.
+2. `users/{uid}` profile created (`role: 'customer'`, `accountStatus: 'active'`); Firestore rules enforce these values on create and block client edits to `role`/`accountStatus`.
+3. User lands on `/verify-email`; `sendEmailVerification` can be resent; the page polls `user.reload()` and unblocks on `emailVerified`.
+4. Google sign-up: `signInWithPopup` → `ensureUserProfile` creates the profile if absent (never duplicates — keyed by UID).
+
+## Password recovery
+
+- `sendPasswordResetEmail` from `/forgot-password`; `/reset-password?oobCode=…` calls `confirmPasswordReset` (Firebase-hosted action page also works).
+
+## Sessions
+
+- "Remember me" toggles `browserLocalPersistence` vs `browserSessionPersistence` before sign-in.
+- Google redirect sign-in result consumed via `getRedirectResult` in `AuthProvider`.
+
+## Protected routes
+
+Public: `/`, `/shop`, `/dogs`, `/cats`, `/breeds`, `/breeds/:slug`, `/animal/:id`, `/offers`, `/login`, `/register`, `/forgot-password`, `/reset-password`, `/verify-email`, `/about`, `/contact`, `/cart`.
+Protected: `/account`, `/orders`, `/wishlist`, `/checkout`, `/medical-records`.
+
+Route guards are UX only — Firestore rules and Cloud Functions enforce real access.
 
 ## RBAC
 
-- `user_roles` assigns staff roles; JWT carries `app_metadata.roles` synced by
-  a trigger so RLS and Edge Functions can check without extra reads.
-- Helper `has_role('veterinarian')` used in policies.
-- Admin routes double-gated: client route guard + server-side checks (never
-  rely on UI alone).
+- Customer role lives in `users/{uid}.role` (display only).
+- **Privileged roles are Firebase Auth custom claims** (`superAdmin`, `storeManager`, `veterinarian`, `orderManager`, `financeManager`, `deliveryManager`), set server-side by the `assignStaffRole` Cloud Function. Clients can never promote themselves — rules check `request.auth.token`, never profile fields.
 
 ## Security notes
 
-- Redirect URLs whitelisted in Supabase config.
-- `service_role` key only in Edge Functions.
-- Failed-login rate limiting handled by Supabase; add CAPTCHA on signup if
-  abuse appears.
+- No passwords stored in Firestore — Firebase Auth owns credentials.
+- Email/password users can't reach protected routes until `emailVerified`.
+- `suspended`/`disabled` profiles are blocked client-side *and* operations requiring staff claims fail server-side regardless.
+- Authorised domains: `localhost` works by default; add the production domain in Firebase Console → Authentication → Settings → Authorized domains.

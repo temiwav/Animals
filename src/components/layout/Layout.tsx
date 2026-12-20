@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { Search, User, Heart, ShoppingCart, Menu, X, PawPrint, Facebook, Instagram, Twitter, Youtube, MapPin, Mail, Phone } from 'lucide-react'
 import { Logo } from '@/components/Logo'
 import { useShop } from '@/store/shop'
+import { useAuth } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
 
 const NAV = [
@@ -17,6 +18,7 @@ const NAV = [
 
 export function Layout() {
   const { cartCount, wishlistIds } = useShop()
+  const { user, profile } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [q, setQ] = useState('')
   const navigate = useNavigate()
@@ -64,9 +66,9 @@ export function Layout() {
             </div>
           </form>
           <div className="ml-auto flex items-center gap-1 md:gap-2">
-            <Link to="/login" className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium hover:bg-ink/5 sm:flex">
+            <Link to={user ? '/account' : '/login'} className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium hover:bg-ink/5 sm:flex">
               <User className="h-5 w-5" />
-              <span className="hidden xl:inline">Login / Account</span>
+              <span className="max-w-24 truncate">{user ? (profile?.firstName || 'Account') : 'Sign in'}</span>
             </Link>
             <Link to="/wishlist" className="relative rounded-full p-2.5 hover:bg-ink/5" aria-label="Wishlist">
               <Heart className="h-5 w-5" />
@@ -143,7 +145,7 @@ export function Layout() {
               ))}
             </ul>
             <div className="mt-6 border-t border-ink/10 pt-4">
-              <NavLink to="/login" onClick={() => setMobileOpen(false)} className="block rounded-xl px-4 py-3 font-medium hover:bg-beige">Login / Account</NavLink>
+              <NavLink to={user ? '/account' : '/login'} onClick={() => setMobileOpen(false)} className="block rounded-xl px-4 py-3 font-medium hover:bg-beige">{user ? 'My Account' : 'Sign in'}</NavLink>
             </div>
           </div>
         </div>

@@ -72,10 +72,14 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if ownsUserDoc(userId) || isStaff();
       allow list: if isStaff();
-      allow create: if ownsUserDoc(userId);
-      // Users may edit their profile but never role/claim fields.
+      // Self-registration: customers can only create themselves as active customers.
+      allow create: if ownsUserDoc(userId)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.role == 'customer'
+        && request.resource.data.accountStatus == 'active';
+      // Users may edit their profile but never role/status/claim fields.
       allow update: if ownsUserDoc(userId)
-        && unchanged(['role', 'isStaff', 'customClaims']);
+        && unchanged(['uid', 'email', 'role', 'accountStatus', 'isStaff', 'customClaims', 'createdAt']);
       allow delete: if role('superAdmin');
 
       match /addresses/{id}   { allow read, write: if ownsUserDoc(userId); }
@@ -102,7 +106,9 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow get: if isStaff()
         || (signedIn() && resource.data.customerId == request.auth.uid);
-      allow list: if isStaff();
+      // Customers may list only their own orders (query must constrain customerId).
+      allow list: if isStaff()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
       allow create, update, delete: if false; // functions only
       match /items/{id}         { allow read: if isStaff(); allow write: if false; }
       match /statusHistory/{id} { allow read: if isStaff(); allow write: if false; }
@@ -128,7 +134,8 @@ service cloud.firestore {
     match /deliveries/{id} {
       allow get: if isStaff()
         || (signedIn() && resource.data.customerId == request.auth.uid);
-      allow list: if isStaff();
+      allow list: if isStaff()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
       allow write: if false; // functions only
     }
 

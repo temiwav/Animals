@@ -16,8 +16,8 @@
    https://console.developers.google.com/apis/api/firestore.googleapis.com/overview?project=animal-global
    → Enable, then create a `(default)` database (production mode, location
    `nam5` or nearest region).
-2. **Enable Authentication providers** (Phase 3) — Email/Password; Google,
-   Facebook, Apple, Phone come later.
+2. **Enable Authentication providers** (Phase 3) — Email/Password and Google
+   **only**. Facebook, Apple and Phone authentication are intentionally not used.
 3. **Storage** — default bucket `animal-global.firebasestorage.app` exists;
    folders are namespaced by rules (see `docs/FIREBASE_STORAGE.md`).
 4. **Billing** — Cloud Functions + scheduled functions require the Blaze plan.

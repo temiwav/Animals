@@ -59,3 +59,24 @@ All notable changes to this project will be documented in this file.
   FIREBASE_SECURITY|FIREBASE_FUNCTIONS|FIREBASE_STORAGE`.
 - Pending owner action: enable Firestore API + create DB; confirm Blaze plan;
   Java 17+ needed for emulator suite.
+
+### Added — Phase 3: Firebase authentication & customer accounts
+- Email/password auth: registration (first/last name, confirm password, ToS),
+  login with remember-me persistence, forgot/reset password, resend
+  verification, logout.
+- Google OAuth via `GoogleAuthProvider` popup + redirect fallback; Facebook,
+  Apple and phone/OTP removed entirely from the UI and docs.
+- `AuthContext` (`onAuthStateChanged`, profile sync, `needsVerification` for
+  password users only, `suspended` state); `ProtectedRoute` preserving the
+  intended destination.
+- `users/{uid}` profile auto-created on first sign-in (role `customer`,
+  status `active` — enforced by rules); addresses subcollection CRUD;
+  account dashboard wired to the real user (profile edit, addresses, own
+  orders, security tab, sign-out).
+- Firestore rules hardened: profile self-create constrained to
+  `customer`/`active`; `role`/`accountStatus`/`email`/`createdAt` immutable to
+  the owner; customers can list only their own orders/deliveries.
+- Deployed to `animal-global`: firestore rules + indexes; live DEMO-*
+  catalogue seeded via `scripts/seed-firestore-cli.mjs` (CLI OAuth token).
+- Pending: Storage setup in Console (blocks `storage.rules` deploy), Blaze
+  plan (blocks functions deploy), Java for emulator tests.
