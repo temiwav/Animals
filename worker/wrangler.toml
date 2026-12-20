@@ -8,6 +8,9 @@ crons = ["*/15 * * * *"]
 
 # Non-secret vars; secrets go via `wrangler secret put` (see docs/ENVIRONMENT_VARIABLES.md)
 [vars]
-# SUPABASE_URL = "https://<project-ref>.supabase.co"  # non-secret, set per environment
+SUPABASE_URL = "https://aoqqadjbzpguovggrtxd.supabase.co"
 ENVIRONMENT = "production"
-# FRONTEND_ORIGIN = "https://pawmart.example.com"  # set per environment
+FRONTEND_ORIGIN = "https://animals-tfx6.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
+APP_BASE_URL = "https://animals-tfx6.vercel.app"
+RESEND_FROM_NAME = "PawMart"
+BACHS_BASE_URL = "https://sandbox-api.bachs.io"  # sandbox — live uses BACHS_LIVE_* secrets
