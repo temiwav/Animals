@@ -21,3 +21,10 @@
   greenfield build.
 - Deliverables: README, ARCHITECTURE, DATABASE, API, AUTHENTICATION, PAYMENTS,
   MEDICAL_RECORDS, SECURITY, DEPLOYMENT, docs/{DESIGN,ROADMAP,CREDENTIALS}.
+
+## Phase 8 (deployment verification — in progress)
+
+- Worker smoke-tested locally via `wrangler dev`: `/health` 200, 404 routing, CORS allowlist enforced, honest 503 without secrets.
+- Added `GET /health` liveness probe (reports config completeness, no secrets).
+- DEPLOYMENT.md rewritten as exact owner runbook (secrets, deploy, CORS, webhook, admin bootstrap).
+- BLOCKED on owner: `wrangler login` + deploy, Worker secrets, Bachs sandbox txn, admin bootstrap, frontend host.

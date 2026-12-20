@@ -62,6 +62,15 @@ export default {
     const url = new URL(request.url)
     const path = url.pathname.replace(/^\/?api/, '')
 
+    // Liveness probe — proves deployment + config without exposing secrets.
+    if (request.method === 'GET' && (path === '/health' || url.pathname === '/health')) {
+      return json({
+        ok: true, service: 'pawmart-api', env: env.ENVIRONMENT ?? 'unknown',
+        configured: Boolean(env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY),
+        bachs: Boolean(env.BACHS_API_KEY), cloudinary: Boolean(env.CLOUDINARY_API_SECRET),
+      }, 200, cors)
+    }
+
     // Bachs webhook — HMAC-authenticated, no Firebase token. Reads raw body.
     if (request.method === 'POST' && (path === '/webhooks/bachs' || url.pathname === '/webhooks/bachs')) {
       return bachsWebhook(request, env)
