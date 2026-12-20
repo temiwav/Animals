@@ -1,5 +1,4 @@
-import { collection, getDocs, query, where, orderBy, doc, getDoc } from 'firebase/firestore'
-import { db } from '@/lib/firebase/firestore'
+import { supabase } from '@/lib/supabase'
 
 export interface OrderItem {
   animalId?: string
@@ -23,23 +22,23 @@ export interface OrderSummary {
   items?: OrderItem[]
 }
 
-/** List the signed-in customer's own orders (query constrained to customerId — required by rules). */
+const wrapTs = (iso: string) => ({ seconds: Math.floor(new Date(iso).getTime() / 1000), toDate: () => new Date(iso) })
+const mapOrder = (r: Record<string, unknown>): OrderSummary =>
+  ({ ...r, placedAt: r.placedAt ? wrapTs(r.placedAt as string) : null }) as OrderSummary
+
+/** List the signed-in customer's own orders (RLS constrains to auth.uid()). */
 export async function listMyOrders(uid: string): Promise<OrderSummary[]> {
-  if (!db) return []
-  const q = query(
-    collection(db, 'orders'),
-    where('customerId', '==', uid),
-    orderBy('placedAt', 'desc'),
-  )
-  const snap = await getDocs(q)
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as OrderSummary)
+  if (!supabase) return []
+  const { data } = await supabase.from('orders').select('*')
+    .eq('customerId', uid).order('placedAt', { ascending: false })
+  return (data ?? []).map(mapOrder)
 }
 
-/** Order detail incl. immutable item snapshots (owner or staff only, per rules). */
+/** Order detail incl. immutable item snapshots (owner or staff only, per RLS). */
 export async function getMyOrder(uid: string, orderId: string): Promise<OrderSummary | null> {
-  if (!db) return null
-  const snap = await getDoc(doc(db, 'orders', orderId))
-  if (!snap.exists() || snap.data().customerId !== uid) return null
-  const items = await getDocs(collection(db, 'orders', orderId, 'items'))
-  return { id: snap.id, ...snap.data(), items: items.docs.map((d) => d.data() as OrderItem) } as OrderSummary
+  if (!supabase) return null
+  const { data: o } = await supabase.from('orders').select('*').eq('id', orderId).maybeSingle()
+  if (!o || o.customerId !== uid) return null
+  const { data: items } = await supabase.from('order_items').select('*').eq('orderId', orderId)
+  return { ...mapOrder(o), items: (items ?? []) as OrderItem[] }
 }

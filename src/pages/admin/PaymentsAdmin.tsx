@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { where } from 'firebase/firestore'
+import { eq } from '@/services/admin'
 import { listTransactions } from '@/services/admin'
 import { callApi, ApiError } from '@/services/api'
 import { useAuth } from '@/contexts/AuthContext'
@@ -25,7 +25,7 @@ export default function PaymentsAdmin() {
 
   const { data: txs, isLoading, isError } = useQuery({
     queryKey: ['admin-txs', status],
-    queryFn: () => listTransactions(status ? [where('status', '==', status)] : []),
+    queryFn: () => listTransactions(status ? [eq('status', status)] : []),
   })
   const { q, setQ, filtered } = useSearch(txs, (t, s) =>
     [t.reference, t.orderCode, t.checkoutId, t.chargeId].some((v) => String(v ?? '').toLowerCase().includes(s)))

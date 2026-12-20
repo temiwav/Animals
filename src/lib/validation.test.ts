@@ -44,13 +44,13 @@ describe('validateEmail', () => {
 })
 
 describe('friendlyAuthError', () => {
-  it('maps known Firebase codes to friendly messages', () => {
-    expect(friendlyAuthError({ code: 'auth/wrong-password' })).toMatch(/incorrect/i)
-    expect(friendlyAuthError({ code: 'auth/email-already-in-use' })).toMatch(/already exists/i)
-    expect(friendlyAuthError({ code: 'auth/popup-closed-by-user' })).toMatch(/closed/i)
-    expect(friendlyAuthError({ code: 'auth/too-many-requests' })).toMatch(/too many/i)
+  it('maps known Supabase errors to friendly messages', () => {
+    expect(friendlyAuthError({ message: 'Invalid login credentials' })).toMatch(/incorrect/i)
+    expect(friendlyAuthError({ code: 'email_exists', message: 'User already registered' })).toMatch(/already exists/i)
+    expect(friendlyAuthError({ message: 'Email not confirmed' })).toMatch(/confirm/i)
+    expect(friendlyAuthError({ message: 'For security purposes, you can only request this once every 60 seconds. rate limit exceeded' })).toMatch(/too many|rate/i)
   })
-  it('falls back to a generic message for unknown codes', () => {
-    expect(friendlyAuthError({ code: 'auth/something-new' })).toMatch(/something went wrong/i)
+  it('falls back to a generic message for unknown errors', () => {
+    expect(friendlyAuthError({ message: 'bizarre internal failure' })).toMatch(/something went wrong/i)
   })
 })

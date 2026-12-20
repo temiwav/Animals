@@ -1,16 +1,14 @@
 # PawMart — Deployment
 
 Architecture: React frontend (any static host) + **Cloudflare Worker** API
-(`api/`) + Firebase Auth + Firestore. No Blaze/Functions required.
+(`api/`) + Supabase Auth + Postgres. No Functions required.
 
 ## Targets
 
-- **Frontend**: static host of choice. `vite build` → `dist/`. Firebase Hosting
-  (`firebase deploy --only hosting`, SPA rewrite already in `firebase.json`) or
+- **Frontend**: static host of choice. `vite build` → `dist/` — Cloudflare Pages, Vercel, Netlify.
   Cloudflare Pages/Vercel/Netlify all work.
 - **Backend**: `cd api && wrangler deploy` → `pawmart-api` Worker.
-- **Firestore**: `firebase deploy --only firestore:rules,firestore:indexes`
-  (already deployed — re-run when `firestore.rules`/`firestore.indexes.json` change).
+- **Database**: Supabase Postgres — apply `supabase/migrations/*.sql` in the dashboard SQL editor (or `supabase db push`). See `docs/MIGRATION.md`.
 - **Cron**: reservation expiry runs automatically via `[triggers].crons` — no
   extra setup needed after `wrangler deploy`.
 
@@ -18,23 +16,20 @@ Architecture: React frontend (any static host) + **Cloudflare Worker** API
 
 ```bash
 # 0. One-time: authenticate CLIs
-firebase login
 cd api && wrangler login
 
 # 1. Secrets — run each separately, paste when prompted (never in files/Git)
 cd api
-wrangler secret put FIREBASE_CLIENT_EMAIL   # service-account JSON client_email
-wrangler secret put FIREBASE_PRIVATE_KEY    # private_key — paste verbatim WITH \n escapes
-wrangler secret put BACHS_API_KEY           # sk_sandbox_... first; sk_live_... later
+wrangler secret put SUPABASE_SERVICE_ROLE_KEY  # Supabase → Settings → API → service_role
+wrangler secret put BACHS_API_KEY              # sk_sandbox_... first; sk_live_... later
 wrangler secret put BACHS_WEBHOOK_SECRET
-wrangler secret put BACHS_BASE_URL          # https://sandbox-api.bachs.io
+wrangler secret put BACHS_BASE_URL             # https://sandbox-api.bachs.io
 wrangler secret put CLOUDINARY_CLOUD_NAME
 wrangler secret put CLOUDINARY_API_KEY
 wrangler secret put CLOUDINARY_API_SECRET
 
-# Firebase private key: copy the "private_key" string from the service-account
-# JSON exactly as-is including the literal \n sequences — do NOT convert to
-# real newlines; the Worker handles the escapes.
+# SUPABASE_URL is non-secret — set it in wrangler.toml [vars]:
+SUPABASE_URL = "https://<project-ref>.supabase.co"
 
 # 2. Deploy
 wrangler deploy                            # prints https://pawmart-api.<acct>.workers.dev
@@ -52,9 +47,9 @@ VITE_API_BASE_URL=https://pawmart-api.<acct>.workers.dev
 # 6. Bachs portal → Webhooks → add endpoint
 #    https://pawmart-api.<acct>.workers.dev/webhooks/bachs
 
-# 7. First admin (uses your firebase login — trusted OAuth, no extra creds)
-node scripts/grant-admin.mjs <your-email> superAdmin
-#    → sign OUT and back IN in the app so the new claim reaches the token.
+# 7. First admin (service key via env — never paste it into source/Git)
+SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/grant-admin-supabase.mjs <your-email> superAdmin
+#    → sign OUT and back IN in the app so staff_roles rows load.
 ```
 
 ## Verification checks after deploy
@@ -69,7 +64,7 @@ node scripts/grant-admin.mjs <your-email> superAdmin
 
 - Worker: `wrangler rollback` (or redeploy previous commit).
 - Frontend host: platform release rollback.
-- Rules/indexes: `git checkout <prev> -- firestore.* && firebase deploy --only firestore`.
+- Database: migrations are forward-only; keep a Supabase backup before changes.
 
 ## Never
 

@@ -11,9 +11,7 @@ import {
 } from '@/services/auth'
 import { ensureUserProfile } from '@/services/users'
 import { validateEmail, validateRegistration } from '@/lib/validation'
-import { confirmPasswordReset } from 'firebase/auth'
-import { auth } from '@/lib/firebase/auth'
-import { friendlyAuthError } from '@/services/auth'
+import { confirmPasswordReset, friendlyAuthError } from '@/services/auth'
 
 function AuthShell({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
@@ -41,19 +39,14 @@ function ErrorBox({ message }: { message: string | null }) {
 
 function GoogleButton({ onError, label }: { onError: (m: string) => void; label: string }) {
   const [busy, setBusy] = useState(false)
-  const navigate = useNavigate()
-  const location = useLocation()
   const { configured } = useAuth()
 
   const go = async () => {
     setBusy(true)
     onError('')
     try {
-      const cred = await loginWithGoogle() // null → redirect flow started
-      if (cred?.user) {
-        await ensureUserProfile(cred.user)
-        navigate(((location.state as { from?: string })?.from) ?? '/account', { replace: true })
-      }
+      await loginWithGoogle() // full-page redirect — profile is ensured on return
+      return
     } catch (err) {
       onError(err instanceof AuthError ? err.message : 'Google sign-in failed. Please try again.')
       setBusy(false)
@@ -100,8 +93,8 @@ export function Login() {
     setBusy(true); setError(null)
     try {
       const cred = await loginWithEmail(email.trim(), password, remember)
-      const isPasswordUser = cred.user.providerData.some((p) => p.providerId === 'password')
-      navigate(!cred.user.emailVerified && isPasswordUser ? '/verify-email' : from, {
+      const isPasswordUser = (cred.user.app_metadata?.providers ?? []).includes('email')
+      navigate(!cred.user.email_confirmed_at && isPasswordUser ? '/verify-email' : from, {
         replace: true, state: { from },
       })
     } catch (err) {
@@ -170,7 +163,7 @@ export function Register() {
     setBusy(true); setError(null)
     try {
       const cred = await registerWithEmail(f.email.trim(), f.password, `${f.firstName} ${f.lastName}`.trim())
-      await ensureUserProfile(cred.user, { firstName: f.firstName.trim(), lastName: f.lastName.trim() })
+      if (cred.user) await ensureUserProfile(cred.user, { firstName: f.firstName.trim(), lastName: f.lastName.trim() })
       navigate('/verify-email', { replace: true })
     } catch (err) {
       setError(err instanceof AuthError ? err.message : 'Registration failed. Please try again.')
@@ -275,7 +268,9 @@ export function ForgotPassword() {
 
 export function ResetPassword() {
   const [params] = useSearchParams()
-  const oobCode = params.get('oobCode')
+  // Supabase recovery links put tokens in the URL hash; the SDK turns them
+  // into a PASSWORD_RECOVERY session automatically (detectSessionInUrl).
+  void params
   const navigate = useNavigate()
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -287,10 +282,10 @@ export function ResetPassword() {
     e.preventDefault()
     if (pw.length < 8) { setError('Use at least 8 characters.'); return }
     if (pw !== pw2) { setError('Passwords do not match.'); return }
-    if (!auth || !oobCode) { setError('Invalid or missing reset link.'); return }
+    if (pw2 !== pw) return
     setBusy(true); setError(null)
     try {
-      await confirmPasswordReset(auth, oobCode, pw)
+      await confirmPasswordReset(pw)
       setDone(true)
       setTimeout(() => navigate('/login'), 2000)
     } catch (err) {
@@ -310,10 +305,10 @@ export function ResetPassword() {
         </div>
       ) : (
         <form className="space-y-4" onSubmit={submit}>
-          {!oobCode && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">This reset link is missing its security code. Please request a new one.</p>}
+          {false && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">This reset link is missing its security code. Please request a new one.</p>}
           <Field label="New password"><Input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
           <Field label="Confirm password"><Input type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} /></Field>
-          <Button className="w-full" size="lg" disabled={busy || !oobCode} type="submit">
+          <Button className="w-full" size="lg" disabled={busy} type="submit">
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} Update password
           </Button>
         </form>
@@ -334,8 +329,8 @@ export function VerifyEmail() {
   useEffect(() => {
     if (!user) return
     const t = setInterval(async () => {
-      await user.reload()
-      if (user.emailVerified) {
+      await refresh()
+      if (Boolean(user.email_confirmed_at)) {
         await refresh()
         navigate(((location.state as { from?: string })?.from) ?? '/account', { replace: true })
       }
@@ -359,10 +354,10 @@ export function VerifyEmail() {
   const check = async () => {
     if (!user) return
     setBusy(true)
-    await user.reload()
+    await refresh()
     await refresh()
     setBusy(false)
-    if (user.emailVerified) navigate(((location.state as { from?: string })?.from) ?? '/account', { replace: true })
+    if (Boolean(user.email_confirmed_at)) navigate(((location.state as { from?: string })?.from) ?? '/account', { replace: true })
     else setError('Not verified yet — click the link in your email first.')
   }
 

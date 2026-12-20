@@ -1,7 +1,6 @@
-// Cloudinary SIGNED uploads + private medical document access.
+// Cloudinary SIGNED uploads + private medical document access (Postgres store).
 // The API secret lives only in Worker secrets — the browser gets a short-lived
-// signature, never the secret. Unsigned public presets are NOT used: anyone
-// could otherwise upload arbitrary content to the owner's cloud.
+// signature, never the secret.
 //
 // Listing images:  folder pawmart/animals/<code>, public delivery.
 // Medical docs:    type=authenticated → private; delivery only via signed URLs
@@ -9,19 +8,18 @@
 //                  checks. Never a public URL.
 
 import { ApiError } from './jwt.js'
-import { getDoc, listWhere, listCollection, where } from './firestore.js'
+import { dbGet, dbInsert, dbWhere, dbList, rid } from './db.js'
 import { str } from './validate.js'
 import { audit, requireRole } from './handlers.js'
 
 const enc = new TextEncoder()
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
 async function sha1Hex(msg) {
   return [...new Uint8Array(await crypto.subtle.digest('SHA-1', enc.encode(msg)))]
     .map((b) => b.toString(16).padStart(2, '0')).join('')
 }
-
-const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
-  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
 async function cloudinarySignature(params, secret) {
   const s = Object.keys(params).sort().map((k) => `${k}=${params[k]}`).join('&') + secret
@@ -33,6 +31,16 @@ function cloudConfig(env) {
     throw new ApiError(503, 'Image uploads are not configured — set Cloudinary secrets on the Worker.')
   }
   return { cloud: env.CLOUDINARY_CLOUD_NAME, key: env.CLOUDINARY_API_KEY, secret: env.CLOUDINARY_API_SECRET }
+}
+
+const isStaff = (auth) => ['superAdmin', 'storeManager', 'veterinarian'].some((r) => auth[r] === true)
+
+async function purchasedAnimal(env, uid, animalId) {
+  const orders = await dbWhere(env, 'orders', 'customerId', uid, 'select=id')
+  if (!orders.length) return false
+  const ids = orders.map((o) => `("${o.id}")`).join(',')
+  const items = await dbList(env, 'order_items', `orderId=in.${ids}&animalId=eq.${animalId}&select=id&limit=1`)
+  return items.length > 0
 }
 
 // ------------------------------------------- signed listing-image upload
@@ -56,7 +64,6 @@ export async function getMedicalUploadSignature(env, auth, body) {
   const animalId = str(body?.animalId, 'animalId', { max: 80 })
   const recordId = str(body?.recordId, 'recordId', { max: 80 })
   const timestamp = Math.floor(Date.now() / 1000)
-  // type=authenticated → asset is private; delivery requires a signed URL.
   const params = { timestamp, type: 'authenticated', folder: `pawmart/medical/${animalId}/${recordId}` }
   return {
     cloudName: cloud, apiKey: key, timestamp, ...params,
@@ -66,34 +73,29 @@ export async function getMedicalUploadSignature(env, auth, body) {
 }
 
 // --------------------------------------- generateMedicalDocumentAccess
-// Staff (vet/admin) always; customer only when they own a verified,
-// customerVisible document for an animal they purchased.
 export async function generateMedicalDocumentAccess(env, auth, body) {
   const { cloud, secret } = cloudConfig(env)
   const animalId = str(body?.animalId, 'animalId')
   const recordId = str(body?.recordId, 'recordId')
   const docId = str(body?.documentId, 'documentId')
 
-  const docSnap = await getDoc(env, `animals/${animalId}/medicalRecords/${recordId}/documents/${docId}`)
-  if (!docSnap.exists) throw new ApiError(404, 'Document not found.')
-  const d = docSnap.data
+  const d = await dbGet(env, 'medical_documents', docId)
+  if (!d || d.recordId !== recordId || d.animalId !== animalId) {
+    throw new ApiError(404, 'Document not found.')
+  }
   if (!d.publicId || d.storage !== 'cloudinary_authenticated') {
     throw new ApiError(409, 'Document has no private object to serve.')
   }
 
-  const staff = ['superAdmin', 'storeManager', 'veterinarian'].some((r) => auth[r] === true)
-  if (!staff) {
+  if (!isStaff(auth)) {
     if (d.status !== 'verified' || d.customerVisible !== true) {
       throw new ApiError(403, 'Not entitled to this document.')
     }
-    // Purchaser entitlement: the customer owns an order containing this animal.
-    const orders = await listWhere(env, 'orders', where('customerId', 'EQUAL', auth.uid))
-    if (!orders.some((o) => (o.data.animalIds ?? []).includes(animalId))) {
+    if (!(await purchasedAnimal(env, auth.uid, animalId))) {
       throw new ApiError(403, 'Not entitled to this document.')
     }
   }
 
-  // Signed delivery URL — valid ~10 minutes.
   const expires = Math.floor(Date.now() / 1000) + 600
   const toSign = `image/authenticated/${d.publicId}${expires}`
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
@@ -103,26 +105,23 @@ export async function generateMedicalDocumentAccess(env, auth, body) {
   return { url, expiresAt: new Date(expires * 1000).toISOString() }
 }
 
-// Purchaser-facing list of shareable docs — rules only permit purchasers `get`,
-// not `list`, so enumeration goes through the backend with a purchase check.
+// Purchaser-facing list of shareable docs — backend entitlement check.
 export async function listSharedMedicalDocuments(env, auth, body) {
   const animalId = str(body?.animalId, 'animalId')
-  const orders = await listWhere(env, 'orders', where('customerId', 'EQUAL', auth.uid))
-  const purchased = orders.some((o) => (o.data.animalIds ?? []).includes(animalId))
-  const staff = ['superAdmin', 'storeManager', 'veterinarian'].some((r) => auth[r] === true)
-  if (!purchased && !staff) throw new ApiError(403, 'Not entitled to documents for this animal.')
-
-  const records = await listCollection(env, `animals/${animalId}/medicalRecords`)
-  const docs = []
-  for (const r of records) {
-    const ds = await listCollection(env, `animals/${animalId}/medicalRecords/${r.id}/documents`)
-    for (const d of ds) {
-      if (staff || (d.data.status === 'verified' && d.data.customerVisible === true)) {
-        docs.push({ recordId: r.id, documentId: d.id, filename: d.data.filename ?? null, format: d.data.format ?? null, status: d.data.status ?? null, customerVisible: d.data.customerVisible === true })
-      }
-    }
+  const staff = isStaff(auth)
+  if (!staff && !(await purchasedAnimal(env, auth.uid, animalId))) {
+    throw new ApiError(403, 'Not entitled to documents for this animal.')
   }
-  return { documents: docs }
+  const docs = await dbWhere(env, 'medical_documents', 'animalId', animalId)
+  return {
+    documents: docs
+      .filter((d) => staff || (d.status === 'verified' && d.customerVisible === true))
+      .map((d) => ({
+        recordId: d.recordId, documentId: d.id,
+        filename: d.filename ?? null, format: d.format ?? null,
+        status: d.status ?? null, customerVisible: d.customerVisible === true,
+      })),
+  }
 }
 
 // Register the uploaded document on the medical record (vet/admin only).
@@ -131,21 +130,15 @@ export async function registerMedicalDocument(env, auth, body) {
   const animalId = str(body?.animalId, 'animalId')
   const recordId = str(body?.recordId, 'recordId')
   const publicId = str(body?.publicId, 'publicId', { max: 200 })
-  const docId = 'doc-' + crypto.randomUUID().slice(0, 8)
-  const { serviceAccountToken } = await import('./jwt.js')
-  const { docName, toFields } = await import('./firestore.js')
-  const fields = toFields({
+  const docId = 'doc-' + rid()
+  await dbInsert(env, 'medical_documents', {
+    id: docId, recordId, animalId,
     storage: 'cloudinary_authenticated', publicId,
     filename: str(body?.filename, 'filename', { required: false, max: 200 }) ?? null,
     bytes: Number.isInteger(body?.bytes) ? body.bytes : null,
     format: str(body?.format, 'format', { required: false, max: 10 }) ?? null,
     status: 'pending_review', customerVisible: false, uploadedBy: auth.uid,
-    uploadedAt: new Date(),
-  })
-  await fetch(`https://firestore.googleapis.com/v1/${docName(env, `animals/${animalId}/medicalRecords/${recordId}/documents/${docId}`)}`, {
-    method: 'PATCH',
-    headers: { Authorization: `Bearer ${await serviceAccountToken(env)}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields }),
+    uploadedAt: new Date().toISOString(),
   })
   await audit(env, auth.uid, 'medical_doc_register', 'medicalRecords', recordId, { animalId, docId })
   return { documentId: docId }

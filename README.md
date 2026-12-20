@@ -18,8 +18,8 @@ administration backend manages inventory, medical verification, orders, payments
 | ---------- | ------------------------------------------------------------- |
 | Frontend   | React 18 + TypeScript + Vite + Tailwind + shadcn-style + Lucide |
 | Backend    | **Firebase** — project `animal-global`                        |
-| Database   | Cloud Firestore (document model, see `docs/FIRESTORE_SCHEMA.md`) |
-| Auth       | Firebase Authentication (custom claims for staff roles)       |
+| Database   | Supabase Postgres (document model, see `docs/FIRESTORE_SCHEMA.md`) |
+| Auth       | Supabase Authentication (custom claims for staff roles)       |
 | Storage    | Cloud Storage for Firebase (rules in `storage.rules`)         |
 | Functions  | Cloud Functions for Firebase v2 (`functions/`, TypeScript)    |
 | Security   | `firestore.rules` + `storage.rules` + custom claims           |
@@ -27,13 +27,13 @@ administration backend manages inventory, medical verification, orders, payments
 | Maps       | Google Maps Platform (Phase 4)                                |
 | Email      | Resend (Phase 5)                                              |
 | Testing    | Vitest, React Testing Library, rules/emulator tests           |
-| Hosting    | Firebase Hosting (`firebase.json`) / Vercel-compatible SPA    |
+| Hosting    | Any static host — Vercel / Cloudflare Pages / Netlify SPA        |
 
 ## Repository layout
 
 ```
 src/               React storefront (Phase 1+)
-  lib/firebase/    config, app, auth, firestore, storage, functions clients
+  lib/supabase.ts  Supabase client · services/  data access (PostgREST)
   services/        Firestore service layer (catalogue, orders, registry)
   hooks/           TanStack Query hooks (useAnimals, useAnimal, useBreeds)
 functions/         Cloud Functions v2 (TypeScript, Admin SDK)
@@ -49,7 +49,7 @@ docs/              Firebase setup, schema, security, functions, storage
 
 ```bash
 npm install
-cp .env.example .env.local   # fill Firebase web config (see docs/FIREBASE_SETUP.md)
+cp .env.example .env.local   # VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY + VITE_API_BASE_URL
 npm run dev                  # http://localhost:5173
 ```
 

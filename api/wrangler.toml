@@ -8,6 +8,6 @@ crons = ["*/15 * * * *"]
 
 # Non-secret vars; secrets go via `wrangler secret put` (see docs/ENVIRONMENT_VARIABLES.md)
 [vars]
-FIREBASE_PROJECT_ID = "animal-global"
+# SUPABASE_URL = "https://<project-ref>.supabase.co"  # non-secret, set per environment
 ENVIRONMENT = "production"
 # FRONTEND_ORIGIN = "https://pawmart.example.com"  # set per environment

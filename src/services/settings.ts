@@ -1,5 +1,4 @@
-import { doc, getDoc } from 'firebase/firestore'
-import { db } from '@/lib/firebase/firestore'
+import { supabase } from '@/lib/supabase'
 import { DEFAULT_DELIVERY_FEES, type DeliveryFees } from '@/lib/pricing'
 
 export interface BusinessSettings {
@@ -8,28 +7,27 @@ export interface BusinessSettings {
   announcementMessage?: string
 }
 
-/** Public business settings from Firestore; safe defaults when unreadable. */
+/** Public business settings from business_settings; safe defaults when unreadable. */
 export async function fetchBusinessSettings(): Promise<BusinessSettings> {
   const out: BusinessSettings = { deliveryFees: DEFAULT_DELIVERY_FEES, podCommitmentPct: null }
-  if (!db) return out
+  if (!supabase) return out
   try {
-    const [fees, pod, msg] = await Promise.all([
-      getDoc(doc(db, 'businessSettings', 'deliveryFees')),
-      getDoc(doc(db, 'businessSettings', 'podCommitmentPct')),
-      getDoc(doc(db, 'businessSettings', 'announcementMessage')),
-    ])
-    if (fees.exists()) {
-      const d = fees.data()
+    const { data } = await supabase
+      .from('business_settings').select('id,data')
+      .in('id', ['deliveryFees', 'podCommitmentPct', 'announcementMessage'])
+    const rows = Object.fromEntries((data ?? []).map((r) => [r.id, r.data]))
+    const fees = rows.deliveryFees
+    if (fees) {
       out.deliveryFees = {
-        standardFeeCents: d.standardFeeCents ?? DEFAULT_DELIVERY_FEES.standardFeeCents,
-        expressMultiplier: d.expressMultiplier ?? DEFAULT_DELIVERY_FEES.expressMultiplier,
-        pickupFeeCents: d.pickupFeeCents ?? DEFAULT_DELIVERY_FEES.pickupFeeCents,
+        standardFeeCents: fees.standardFeeCents ?? DEFAULT_DELIVERY_FEES.standardFeeCents,
+        expressMultiplier: fees.expressMultiplier ?? DEFAULT_DELIVERY_FEES.expressMultiplier,
+        pickupFeeCents: fees.pickupFeeCents ?? DEFAULT_DELIVERY_FEES.pickupFeeCents,
       }
     }
-    if (pod.exists() && typeof pod.data().value === 'number') out.podCommitmentPct = pod.data().value
-    if (msg.exists() && typeof msg.data().value === 'string') out.announcementMessage = msg.data().value
+    if (typeof rows.podCommitmentPct?.value === 'number') out.podCommitmentPct = rows.podCommitmentPct.value
+    if (typeof rows.announcementMessage?.value === 'string') out.announcementMessage = rows.announcementMessage.value
   } catch {
-    // fall back to defaults — settings are public-read but must never break checkout
+    // fall back to defaults — settings must never break checkout
   }
   return out
 }

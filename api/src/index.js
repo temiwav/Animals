@@ -1,6 +1,7 @@
 // PawMart trusted API — Cloudflare Worker (free tier).
-// Verifies Firebase ID tokens, enforces roles, and performs atomic Firestore
-// transactions via the REST API. Scheduled handler expires reservations.
+// Verifies Supabase access tokens, enforces roles, and performs atomic
+// Postgres operations via SECURITY DEFINER RPCs. Scheduled handler expires
+// reservations.
 
 import { verifyIdToken, ApiError } from './jwt.js'
 import {
@@ -66,7 +67,7 @@ export default {
     if (request.method === 'GET' && (path === '/health' || url.pathname === '/health')) {
       return json({
         ok: true, service: 'pawmart-api', env: env.ENVIRONMENT ?? 'unknown',
-        configured: Boolean(env.FIREBASE_PROJECT_ID && env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY),
+        configured: Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY),
         bachs: Boolean(env.BACHS_API_KEY), cloudinary: Boolean(env.CLOUDINARY_API_SECRET),
       }, 200, cors)
     }
@@ -78,7 +79,7 @@ export default {
 
     const handler = ROUTES[`${request.method} ${path}`] ?? ROUTES[`${request.method} ${url.pathname}`]
     if (!handler) return json({ error: 'Not found' }, 404, cors)
-    if (!env.FIREBASE_PROJECT_ID || !env.FIREBASE_CLIENT_EMAIL || !env.FIREBASE_PRIVATE_KEY) {
+    if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
       return json({ error: 'Backend is not configured.' }, 503, cors)
     }
 
@@ -86,7 +87,7 @@ export default {
       const authHeader = request.headers.get('Authorization') ?? ''
       const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null
       if (!token) throw new ApiError(401, 'Sign in required.')
-      const auth = await verifyIdToken(token, env.FIREBASE_PROJECT_ID)
+      const auth = await verifyIdToken(token, env)
       const body = await request.json().catch(() => ({}))
       const result = await handler(env, auth, body)
       return json({ result }, 200, cors)

@@ -136,7 +136,7 @@ function ProfileTab() {
     if (!user) return
     setBusy(true); setMsg(null)
     try {
-      await updateUserProfile(user.uid, {
+      await updateUserProfile(user.id, {
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         displayName: `${firstName} ${lastName}`.trim(),
@@ -154,8 +154,8 @@ function ProfileTab() {
   return (
     <div>
       <div className="flex items-center gap-4">
-        {user?.photoURL ? (
-          <img src={user.photoURL} alt="" className="h-14 w-14 rounded-full border border-ink/10 object-cover" />
+        {(user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture) ? (
+          <img src={(user?.user_metadata?.avatar_url ?? user?.user_metadata?.picture) as string} alt="" className="h-14 w-14 rounded-full border border-ink/10 object-cover" />
         ) : (
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-green/10 font-display text-xl font-bold text-green">
             {(profile?.firstName?.[0] ?? user?.email?.[0] ?? 'P').toUpperCase()}
@@ -164,7 +164,7 @@ function ProfileTab() {
         <div>
           <h2 className="font-display text-xl font-semibold">Profile</h2>
           <p className="text-sm text-ink/55">{user?.email}
-            {user?.emailVerified
+            {user?.email_confirmed_at
               ? <Pill tone="green" className="ml-2"><CheckCircle2 className="h-3 w-3" /> verified</Pill>
               : <Pill tone="orange" className="ml-2">unverified</Pill>}
           </p>
@@ -187,8 +187,8 @@ function AddressesTab() {
   const { user } = useAuth()
   const [adding, setAdding] = useState(false)
   const { data, refetch, isLoading } = useQuery({
-    queryKey: ['addresses', user?.uid],
-    queryFn: () => listAddresses(user!.uid),
+    queryKey: ['addresses', user?.id],
+    queryFn: () => listAddresses(user!.id),
     enabled: Boolean(user),
   })
 
@@ -208,7 +208,7 @@ function AddressesTab() {
               <p className="font-semibold">{a.label}{a.isDefault && <Pill tone="outline" className="ml-2">default</Pill>}</p>
               <p className="text-ink/60">{a.line1}{a.line2 ? `, ${a.line2}` : ''}, {a.city} {a.postalCode}, {a.country}</p>
             </div>
-            <button onClick={async () => { await deleteAddress(user!.uid, a.id!); refetch() }}
+            <button onClick={async () => { await deleteAddress(user!.id, a.id!); refetch() }}
               className="rounded-lg p-1.5 text-ink/40 hover:bg-red-50 hover:text-red-600" aria-label="Delete address">
               <Trash2 className="h-4 w-4" />
             </button>
@@ -216,7 +216,7 @@ function AddressesTab() {
         ))}
       </ul>
       {adding ? (
-        <AddressForm uid={user!.uid} onDone={() => { setAdding(false); refetch() }} />
+        <AddressForm uid={user!.id} onDone={() => { setAdding(false); refetch() }} />
       ) : (
         <Button variant="outline" className="mt-4" onClick={() => setAdding(true)}><MapPin className="h-4 w-4" /> Add address</Button>
       )}
@@ -249,8 +249,8 @@ function AddressForm({ uid, onDone }: { uid: string; onDone: () => void }) {
 function OrdersTab() {
   const { user } = useAuth()
   const { data, isLoading } = useQuery({
-    queryKey: ['my-orders', user?.uid],
-    queryFn: () => listMyOrders(user!.uid),
+    queryKey: ['my-orders', user?.id],
+    queryFn: () => listMyOrders(user!.id),
     enabled: Boolean(user),
   })
   return (
@@ -276,7 +276,7 @@ function SecurityTab() {
   const { user } = useAuth()
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const isGoogle = user?.providerData.some((p) => p.providerId === 'google.com')
+  const isGoogle = user?.identities?.some((i) => i.provider === 'google')
   return (
     <div>
       <h2 className="font-display text-xl font-semibold">Security</h2>

@@ -12,17 +12,11 @@ Two separate configuration surfaces. **Never mix them.**
 
 | Variable | Purpose | Public/secret | Required | Where to obtain |
 |---|---|---|---|---|
-| `VITE_FIREBASE_API_KEY` | Firebase Web API key | Public | Yes | Firebase Console → Project settings → Your apps → `pawmart-web` |
-| `VITE_FIREBASE_AUTH_DOMAIN` | Auth domain | Public | Yes | Same (`animal-global.firebaseapp.com`) |
-| `VITE_FIREBASE_PROJECT_ID` | Firestore project | Public | Yes | `animal-global` |
-| `VITE_FIREBASE_STORAGE_BUCKET` | Media bucket | Public | When Storage enabled | `animal-global.firebasestorage.app` |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID` | FCM sender | Public | Yes | `627959430172` |
-| `VITE_FIREBASE_APP_ID` | Web app id | Public | Yes | `1:627959430172:web:140b83398bea191fbab3d9` |
-| `VITE_FIREBASE_MEASUREMENT_ID` | Analytics | Public | Optional | `G-EGF0HNQJ4Z` |
+| `VITE_SUPABASE_URL` | Supabase project URL | Public | Yes | `https://<project-ref>.supabase.co` |
+| `VITE_SUPABASE_ANON_KEY` | Anon/publishable key | Public (RLS-gated) | Yes | Supabase → Settings → API |
 | `VITE_API_BASE_URL` | Trusted API base | Public | Yes (orders/coupons) | Worker URL, e.g. `https://pawmart-api.<account>.workers.dev` |
 | `VITE_GOOGLE_MAPS_API_KEY` | Maps autocomplete | Public (restrict by HTTP referrer!) | Optional | Google Cloud Console → Credentials |
 | — | Cloudinary | — | — | No frontend vars: uploads are signed by the Worker (see `CLOUDINARY_*` below) |
-| `VITE_USE_FIREBASE_EMULATOR` | Emulator flag | Public | No (dev only) | `true`/`false` |
 
 Local dev: copy `.env.example` → `.env.local`. Production: same names in the
 frontend host's env settings (e.g. Cloudflare Pages → Settings → Environment
@@ -35,9 +29,8 @@ Set with `wrangler secret put <NAME>` inside `api/` — **never** in `wrangler.t
 
 | Variable | Purpose | Public/secret | Required | Where to obtain |
 |---|---|---|---|---|
-| `FIREBASE_PROJECT_ID` | Firestore + token audience | Public (in `[vars]`) | Yes | `animal-global` |
-| `FIREBASE_CLIENT_EMAIL` | Service-account OAuth | Secret | Yes | Google Cloud → IAM → Service Accounts → create key (JSON `client_email`) |
-| `FIREBASE_PRIVATE_KEY` | Signs OAuth JWTs | **Secret — highest sensitivity** | Yes | Same JSON key (`private_key`); keep `\n` escapes |
+| `SUPABASE_URL` | PostgREST/Auth base URL | Public (in `[vars]`) | Yes | Same as frontend |
+| `SUPABASE_SERVICE_ROLE_KEY` | Bypasses RLS — backend only | **Secret — highest sensitivity** | Yes | Supabase → Settings → API → service_role |
 | `FRONTEND_ORIGIN` | CORS allowlist (comma-separated) | Config | Yes | `http://localhost:5173` dev; add production domain |
 | `ENVIRONMENT` | `production`/`staging` | Config | Yes | Set in `[vars]` |
 | `CLOUDINARY_CLOUD_NAME` | Signed uploads + private docs | Public-ish | For image/doc uploads | cloudinary.com console → Dashboard |
@@ -51,20 +44,15 @@ Set with `wrangler secret put <NAME>` inside `api/` — **never** in `wrangler.t
 | `BACHS_BASE_URL` | `https://sandbox-api.bachs.io` or `https://api.bachs.io` | Config | Optional (defaults to sandbox) | docs.bachs.io |
 | `MAPS_SERVER_KEY` | Server geocoding | Secret | Optional | Google Cloud (IP-restricted) |
 
-## Getting a service-account key (owner steps)
+## Granting staff roles (owner steps)
 
-1. Google Cloud Console → IAM & Admin → Service Accounts → Create (`pawmart-api`).
-2. Grant **only**: `Cloud Datastore User` + `Firebase Authentication Admin` (or roles needed for custom claims).
-3. Keys → Add key → JSON → download locally.
-4. `cd api && wrangler secret put FIREBASE_CLIENT_EMAIL` (paste `client_email`)
-   and `wrangler secret put FIREBASE_PRIVATE_KEY` (paste `private_key` verbatim
-   with `\n` escapes — wrangler stores it encrypted).
-5. **Delete the downloaded JSON** — never commit it (`*.json` keys are
-   gitignored; verify with `git status`).
+1. Users sign up in the app (Supabase Auth).
+2. `SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/grant-admin-supabase.mjs <email> superAdmin`
+3. They sign out/in (or refresh) so `staff_roles` rows are loaded.
 
 ## Required for local dev vs production
 
-- **Local:** all `VITE_FIREBASE_*`, `VITE_API_BASE_URL=http://localhost:8787`
+- **Local:** `VITE_SUPABASE_*` pointing at your Supabase project, `VITE_API_BASE_URL=http://localhost:8787`
   (with `wrangler dev`), `FRONTEND_ORIGIN=http://localhost:5173`.
 - **Production:** same names with production values + `FRONTEND_ORIGIN=<prod domain>`.
 - Secrets must **never** appear in `VITE_` variables, Git, or the admin UI.

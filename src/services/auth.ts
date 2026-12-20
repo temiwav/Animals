@@ -1,25 +1,9 @@
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
-  GoogleAuthProvider,
-  signOut,
-  sendPasswordResetEmail,
-  sendEmailVerification,
-  reload,
-  updateProfile,
-  setPersistence,
-  browserLocalPersistence,
-  browserSessionPersistence,
-  type User,
-  type UserCredential,
-} from 'firebase/auth'
-import { auth } from '@/lib/firebase/auth'
+// Supabase Auth — email/password + Google OAuth. OAuth credentials are
+// configured in the Supabase dashboard (Authentication → Providers); no
+// secrets ever appear in this file.
 
-const googleProvider = new GoogleAuthProvider()
-googleProvider.setCustomParameters({ prompt: 'select_account' })
+import { supabase } from '@/lib/supabase'
+import type { User } from '@supabase/supabase-js'
 
 export class AuthError extends Error {
   constructor(
@@ -31,113 +15,84 @@ export class AuthError extends Error {
   }
 }
 
-/** Map Firebase auth error codes to customer-friendly messages. */
+/** Map Supabase auth errors to customer-friendly messages. */
 export function friendlyAuthError(err: unknown): string {
+  const msg = ((err as { message?: string })?.message ?? '').toLowerCase()
   const code = (err as { code?: string })?.code ?? ''
-  switch (code) {
-    case 'auth/invalid-email':
-      return 'Please enter a valid email address.'
-    case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Try signing in.'
-    case 'auth/weak-password':
-      return 'Password is too weak — use at least 8 characters.'
-    case 'auth/wrong-password':
-    case 'auth/invalid-credential':
-      return 'Incorrect email or password.'
-    case 'auth/user-not-found':
-      return 'No account found with this email.'
-    case 'auth/user-disabled':
-      return 'This account has been disabled. Please contact PawMart support.'
-    case 'auth/too-many-requests':
-      return 'Too many attempts. Please wait a few minutes and try again.'
-    case 'auth/popup-closed-by-user':
-      return 'The Google sign-in window was closed. Please try again.'
-    case 'auth/popup-blocked':
-      return 'Your browser blocked the sign-in popup. Please allow popups and try again.'
-    case 'auth/cancelled-popup-request':
-      return 'Sign-in was cancelled.'
-    case 'auth/account-exists-with-different-credential':
-      return 'An account already exists with this email using a different sign-in method.'
-    case 'auth/network-request-failed':
-      return 'Network error. Check your connection and try again.'
-    case 'auth/expired-action-code':
-      return 'This link has expired. Please request a new one.'
-    case 'auth/invalid-action-code':
-      return 'This link is invalid or has already been used.'
-    case 'auth/requires-recent-login':
-      return 'For security, please sign in again before making this change.'
-    default:
-      return 'Something went wrong. Please try again.'
-  }
+  if (code === 'email_exists' || msg.includes('already registered'))
+    return 'An account with this email already exists. Try signing in.'
+  if (msg.includes('invalid login credentials')) return 'Incorrect email or password.'
+  if (msg.includes('invalid') && msg.includes('email')) return 'Please enter a valid email address.'
+  if (msg.includes('password') && (msg.includes('weak') || msg.includes('at least') || msg.includes('short')))
+    return 'Password is too weak — use at least 8 characters.'
+  if (msg.includes('email not confirmed')) return 'Please confirm your email address first — check your inbox.'
+  if (msg.includes('disabled')) return 'This account has been disabled. Please contact PawMart support.'
+  if (msg.includes('rate limit') || msg.includes('too many'))
+    return 'Too many attempts. Please wait a few minutes and try again.'
+  if (msg.includes('network') || msg.includes('fetch')) return 'Network error. Check your connection and try again.'
+  if (msg.includes('expired')) return 'This link has expired. Please request a new one.'
+  return 'Something went wrong. Please try again.'
 }
 
 function ensureAuth() {
-  if (!auth) throw new AuthError('Firebase is not configured.', 'auth/not-configured')
-  return auth
+  if (!supabase) throw new AuthError('Supabase is not configured.', 'not-configured')
+  return supabase
 }
 
-export async function registerWithEmail(email: string, password: string, displayName: string): Promise<UserCredential> {
-  try {
-    const cred = await createUserWithEmailAndPassword(ensureAuth(), email, password)
-    await updateProfile(cred.user, { displayName })
-    await sendEmailVerification(cred.user)
-    return cred
-  } catch (err) {
-    throw new AuthError(friendlyAuthError(err), (err as { code?: string })?.code)
-  }
+export async function registerWithEmail(email: string, password: string, displayName: string) {
+  const { data, error } = await ensureAuth().auth.signUp({
+    email, password,
+    options: { data: { display_name: displayName } },
+  })
+  if (error) throw new AuthError(friendlyAuthError(error), error.code)
+  return data
 }
 
-export async function loginWithEmail(email: string, password: string, remember: boolean): Promise<UserCredential> {
-  try {
-    const a = ensureAuth()
-    await setPersistence(a, remember ? browserLocalPersistence : browserSessionPersistence)
-    return await signInWithEmailAndPassword(a, email, password)
-  } catch (err) {
-    throw new AuthError(friendlyAuthError(err), (err as { code?: string })?.code)
-  }
+export async function loginWithEmail(email: string, password: string, remember: boolean) {
+  void remember // Supabase persists sessions via its own storage (local); session-only not supported
+  const { data, error } = await ensureAuth().auth.signInWithPassword({ email, password })
+  if (error) throw new AuthError(friendlyAuthError(error), error.code)
+  return data
 }
 
-/** Google sign-in via popup; falls back to redirect when popups are unavailable. */
-export async function loginWithGoogle(): Promise<UserCredential | null> {
-  const a = ensureAuth()
-  try {
-    return await signInWithPopup(a, googleProvider)
-  } catch (err) {
-    const code = (err as { code?: string })?.code
-    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
-      await signInWithRedirect(a, googleProvider)
-      return null
-    }
-    throw new AuthError(friendlyAuthError(err), code)
-  }
+/** Google OAuth — full-page redirect (Supabase manages callback → /). */
+export async function loginWithGoogle(): Promise<null> {
+  const { error } = await ensureAuth().auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin + '/', queryParams: { prompt: 'select_account' } },
+  })
+  if (error) throw new AuthError(friendlyAuthError(error), error.code)
+  return null // browser navigates away
 }
 
-export async function completeRedirectSignIn(): Promise<UserCredential | null> {
-  if (!auth) return null
-  return getRedirectResult(auth)
-}
+/** Kept for call-site compatibility — the SDK handles the callback itself. */
+export const completeRedirectSignIn = async () => null
 
 export async function logout(): Promise<void> {
-  await signOut(ensureAuth())
+  await ensureAuth().auth.signOut()
 }
 
 export async function sendResetEmail(email: string): Promise<void> {
-  try {
-    await sendPasswordResetEmail(ensureAuth(), email)
-  } catch (err) {
-    throw new AuthError(friendlyAuthError(err), (err as { code?: string })?.code)
-  }
+  const { error } = await ensureAuth().auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin + '/auth?mode=reset',
+  })
+  if (error) throw new AuthError(friendlyAuthError(error), error.code)
 }
 
-export async function resendVerificationEmail(user: User): Promise<void> {
-  try {
-    await sendEmailVerification(user)
-  } catch (err) {
-    throw new AuthError(friendlyAuthError(err), (err as { code?: string })?.code)
-  }
+/** Resend the signup confirmation email. */
+export async function resendVerificationEmail(user: User | null): Promise<void> {
+  if (!user?.email) return
+  const { error } = await ensureAuth().auth.resend({ type: 'signup', email: user.email })
+  if (error) throw new AuthError(friendlyAuthError(error), error.code)
 }
 
-/** Reload the user (e.g. after clicking the verification link). */
-export async function refreshUser(user: User): Promise<void> {
-  await reload(user)
+/** Set a new password while inside a PASSWORD_RECOVERY session. */
+export async function confirmPasswordReset(newPassword: string): Promise<void> {
+  const { error } = await ensureAuth().auth.updateUser({ password: newPassword })
+  if (error) throw new AuthError(friendlyAuthError(error), error.code)
+}
+
+/** Refresh the user object (e.g. after clicking the verification link). */
+export async function refreshUser(_user: User | null): Promise<void> {
+  await ensureAuth().auth.refreshSession()
 }

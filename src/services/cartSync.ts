@@ -1,17 +1,14 @@
-import {
-  collection, doc, getDocs, setDoc, deleteDoc, serverTimestamp, writeBatch,
-} from 'firebase/firestore'
-import { db } from '@/lib/firebase/firestore'
+// Server-persisted cart/wishlist for signed-in customers — `user_lists` table
+// scoped to auth.uid() by RLS.
 
-// Server-persisted cart/wishlist for signed-in customers. Document ids are
-// animal codes; contents are isolated per user by Firestore rules.
+import { supabase } from '@/lib/supabase'
 
 type Kind = 'cart' | 'wishlist' | 'saved'
 
 async function listIds(uid: string, kind: Kind): Promise<string[]> {
-  if (!db) return []
-  const snap = await getDocs(collection(db, 'users', uid, kind))
-  return snap.docs.map((d) => (d.data().animalId as string) ?? d.id)
+  if (!supabase) return []
+  const { data } = await supabase.from('user_lists').select('animalId').eq('userId', uid).eq('kind', kind)
+  return (data ?? []).map((r) => r.animalId as string)
 }
 
 export async function loadRemote(uid: string): Promise<{ cart: string[]; wishlist: string[]; saved: string[] }> {
@@ -22,19 +19,20 @@ export async function loadRemote(uid: string): Promise<{ cart: string[]; wishlis
 }
 
 export async function setItem(uid: string, kind: Kind, animalId: string): Promise<void> {
-  if (!db) return
-  await setDoc(doc(db, 'users', uid, kind, animalId), { animalId, addedAt: serverTimestamp() })
+  if (!supabase) return
+  await supabase.from('user_lists').upsert({ userId: uid, kind, animalId }, { onConflict: 'userId,kind,animalId' })
 }
 
 export async function removeItem(uid: string, kind: Kind, animalId: string): Promise<void> {
-  if (!db) return
-  await deleteDoc(doc(db, 'users', uid, kind, animalId))
+  if (!supabase) return
+  await supabase.from('user_lists').delete().eq('userId', uid).eq('kind', kind).eq('animalId', animalId)
 }
 
 /** Merge local ids into remote (used once on sign-in hydration). */
 export async function mergeRemote(uid: string, kind: Kind, ids: string[]): Promise<void> {
-  if (!db || ids.length === 0) return
-  const batch = writeBatch(db)
-  for (const id of ids) batch.set(doc(db, 'users', uid, kind, id), { animalId: id, addedAt: serverTimestamp() })
-  await batch.commit()
+  if (!supabase || ids.length === 0) return
+  await supabase.from('user_lists').upsert(
+    ids.map((animalId) => ({ userId: uid, kind, animalId })),
+    { onConflict: 'userId,kind,animalId' },
+  )
 }

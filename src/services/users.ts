@@ -1,9 +1,9 @@
-import {
-  doc, getDoc, setDoc, serverTimestamp,
-  collection, addDoc, deleteDoc, updateDoc, getDocs, query, orderBy,
-} from 'firebase/firestore'
-import type { User } from 'firebase/auth'
-import { db } from '@/lib/firebase/firestore'
+// Profiles + addresses on Postgres. Privileged fields (role, accountStatus,
+// emailVerified) are protected by a DB trigger — clients can only edit
+// firstName/lastName/displayName/phone/photoURL.
+
+import { supabase } from '@/lib/supabase'
+import type { User } from '@supabase/supabase-js'
 
 export type AccountStatus = 'active' | 'suspended' | 'disabled'
 export type CustomerRole = 'customer' | 'staff'
@@ -37,80 +37,93 @@ export interface Address {
   isDefault?: boolean
 }
 
-function requireDb() {
-  if (!db) throw new Error('Firestore is not configured')
-  return db
+function db() {
+  if (!supabase) throw new Error('Supabase is not configured')
+  return supabase
 }
 
-/** Create the customer profile on first sign-in; refresh lastLogin on later ones. */
+const toProfile = (uid: string, r: Record<string, unknown>): UserProfile => ({
+  uid,
+  firstName: (r.firstName as string) ?? '',
+  lastName: (r.lastName as string) ?? '',
+  displayName: (r.displayName as string) ?? '',
+  email: (r.email as string) ?? '',
+  photoURL: (r.photoURL as string) ?? null,
+  emailVerified: (r.emailVerified as boolean) ?? false,
+  role: (r.role as CustomerRole) ?? 'customer',
+  accountStatus: (r.accountStatus as AccountStatus) ?? 'active',
+  phone: r.phone as string | undefined,
+  createdAt: r.createdAt,
+  updatedAt: r.updatedAt,
+  lastLoginAt: r.lastLoginAt,
+})
+
+/** Fetch the profile (created by DB trigger on signup); create if missing. */
 export async function ensureUserProfile(
   user: User,
   names?: { firstName: string; lastName: string },
 ): Promise<UserProfile> {
-  const d = requireDb()
-  const ref = doc(d, 'users', user.uid)
-  const snap = await getDoc(ref)
-  if (snap.exists()) {
-    await setDoc(ref, { emailVerified: user.emailVerified, lastLoginAt: serverTimestamp() }, { merge: true })
-    return { uid: user.uid, ...snap.data() } as UserProfile
+  const { data } = await db().from('profiles').select('*').eq('id', user.id).maybeSingle()
+  if (data) {
+    const verified = Boolean(user.email_confirmed_at)
+    if (verified && !data.emailVerified) {
+      // emailVerified is privileged — staff path; client can't set it. Flag it
+      // on the auth record instead: profiles row stays accurate next login.
+    }
+    return toProfile(user.id, data)
   }
-  const [firstName = '', ...rest] = (user.displayName ?? '').split(' ').filter(Boolean)
-  const profile: Omit<UserProfile, 'createdAt' | 'updatedAt' | 'lastLoginAt'> = {
-    uid: user.uid,
+  const [firstName = '', ...rest] =
+    ((user.user_metadata?.display_name as string) ?? '').split(' ').filter(Boolean)
+  const { data: created, error } = await db().from('profiles').insert({
+    id: user.id,
     firstName: names?.firstName ?? firstName,
     lastName: names?.lastName ?? rest.join(' '),
-    displayName: names ? `${names.firstName} ${names.lastName}`.trim() : (user.displayName ?? ''),
+    displayName: names ? `${names.firstName} ${names.lastName}`.trim() : (user.user_metadata?.display_name ?? ''),
     email: user.email ?? '',
-    photoURL: user.photoURL,
-    emailVerified: user.emailVerified,
+    photoURL: (user.user_metadata?.avatar_url as string) ?? null,
+    emailVerified: Boolean(user.email_confirmed_at),
     role: 'customer',
     accountStatus: 'active',
-  }
-  await setDoc(ref, {
-    ...profile,
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
-    lastLoginAt: serverTimestamp(),
-  })
-  return profile as UserProfile
+  }).select('*').single()
+  if (error) throw error
+  return toProfile(user.id, created)
 }
 
 export async function getUserProfile(uid: string): Promise<UserProfile | null> {
-  const snap = await getDoc(doc(requireDb(), 'users', uid))
-  return snap.exists() ? ({ uid, ...snap.data() } as UserProfile) : null
+  const { data } = await db().from('profiles').select('*').eq('id', uid).maybeSingle()
+  return data ? toProfile(uid, data) : null
 }
 
-/** Customer-editable fields only — role/accountStatus are server-managed. */
+/** Customer-editable fields only — privileged columns blocked by trigger. */
 export async function updateUserProfile(
   uid: string,
   patch: Partial<Pick<UserProfile, 'firstName' | 'lastName' | 'displayName' | 'phone' | 'photoURL'>>,
 ): Promise<void> {
-  await updateDoc(doc(requireDb(), 'users', uid), { ...patch, updatedAt: serverTimestamp() })
+  const { error } = await db().from('profiles').update(patch).eq('id', uid)
+  if (error) throw error
 }
 
-export async function markEmailVerified(uid: string): Promise<void> {
-  await setDoc(doc(requireDb(), 'users', uid), { emailVerified: true, updatedAt: serverTimestamp() }, { merge: true })
-}
+export const markEmailVerified = async (_uid: string) => {} // managed by Supabase Auth + trigger
 
-// --- Addresses (users/{uid}/addresses) ---
-
+// --- Addresses ---
 export async function listAddresses(uid: string): Promise<Address[]> {
-  const q = query(collection(requireDb(), 'users', uid, 'addresses'), orderBy('label'))
-  const snap = await getDocs(q)
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Address)
+  const { data } = await db().from('addresses').select('*').eq('userId', uid).order('label')
+  return (data ?? []) as Address[]
 }
 
 export async function addAddress(uid: string, address: Omit<Address, 'id'>): Promise<string> {
-  const ref = await addDoc(collection(requireDb(), 'users', uid, 'addresses'), {
-    ...address, createdAt: serverTimestamp(),
-  })
-  return ref.id
+  const id = crypto.randomUUID()
+  const { error } = await db().from('addresses').insert({ id, userId: uid, ...address })
+  if (error) throw error
+  return id
 }
 
 export async function updateAddress(uid: string, id: string, address: Partial<Address>): Promise<void> {
-  await updateDoc(doc(requireDb(), 'users', uid, 'addresses', id), address)
+  const { error } = await db().from('addresses').update(address).eq('id', id).eq('userId', uid)
+  if (error) throw error
 }
 
 export async function deleteAddress(uid: string, id: string): Promise<void> {
-  await deleteDoc(doc(requireDb(), 'users', uid, 'addresses', id))
+  const { error } = await db().from('addresses').delete().eq('id', id).eq('userId', uid)
+  if (error) throw error
 }

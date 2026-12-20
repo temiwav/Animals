@@ -1,8 +1,7 @@
-import { auth } from '@/lib/firebase/auth'
+import { supabase } from '@/lib/supabase'
 
-// Trusted backend API — Cloudflare Worker (replaces Firebase Cloud Functions,
-// which require the paid Blaze plan). Endpoints verify the Firebase ID token
-// and run the same transactional logic via the Firestore REST API.
+// Trusted backend API — Cloudflare Worker. Endpoints verify the Supabase
+// access token and run transactional logic via SECURITY DEFINER RPCs.
 
 const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '')
 
@@ -18,15 +17,15 @@ export class ApiError extends Error {
   }
 }
 
-/** Call a protected API endpoint with the current Firebase ID token. */
+/** Call a protected API endpoint with the current Supabase access token. */
 export async function callApi<Req = unknown, Res = unknown>(name: string, body: Req): Promise<Res> {
   if (!BASE) throw new ApiError('Backend API is not configured.', 503)
-  const user = auth?.currentUser
-  if (!user) throw new ApiError('Sign in required.', 401)
-  const token = await user.getIdToken()
+  if (!supabase) throw new ApiError('Supabase is not configured.', 503)
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) throw new ApiError('Sign in required.', 401)
   const res = await fetch(`${BASE}/${name}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify(body),
   })
   const data = await res.json().catch(() => ({}))

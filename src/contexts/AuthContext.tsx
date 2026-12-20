@@ -1,9 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { onAuthStateChanged, type User } from 'firebase/auth'
-import { auth } from '@/lib/firebase/auth'
-import { isFirebaseConfigured } from '@/lib/firebase/config'
-import { ensureUserProfile, markEmailVerified, type UserProfile } from '@/services/users'
-import { completeRedirectSignIn } from '@/services/auth'
+import type { User } from '@supabase/supabase-js'
+import { supabase, isSupabaseConfigured } from '@/lib/supabase'
+import { ensureUserProfile, type UserProfile } from '@/services/users'
 
 export const STAFF_ROLES = ['superAdmin', 'storeManager', 'veterinarian', 'orderManager', 'financeManager', 'deliveryManager', 'supportAgent'] as const
 export type StaffRole = typeof STAFF_ROLES[number]
@@ -13,12 +11,12 @@ interface AuthState {
   profile: UserProfile | null
   loading: boolean
   configured: boolean
-  /** Custom claims decoded from the ID token (staff roles). */
+  /** Staff roles from staff_roles (read-only, RLS-scoped to own rows). */
   claims: Record<string, unknown>
-  /** True when the user holds any staff role claim. */
+  /** True when the user holds any staff role. */
   isStaff: boolean
   hasRole: (roles: StaffRole | StaffRole[]) => boolean
-  /** Email/password users must verify before protected actions. */
+  /** Email/password users must confirm before protected actions. */
   emailVerified: boolean
   needsVerification: boolean
   suspended: boolean
@@ -48,61 +46,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    if (!auth) {
+    if (!supabase) {
       setLoading(false)
       return
     }
-    // Complete a Google redirect sign-in (popup fallback) if one is in flight.
-    completeRedirectSignIn().catch(() => {})
-    return onAuthStateChanged(auth, async (u) => {
+    const hydrate = async (u: User | null) => {
       setUser(u)
       if (u) {
         try {
-          const token = await u.getIdTokenResult()
-          setClaims(token.claims as Record<string, unknown>)
-        } catch {
-          setClaims({})
-        }
+          const { data: roles } = await supabase!
+            .from('staff_roles').select('role').eq('user_id', u.id)
+          setClaims(Object.fromEntries((roles ?? []).map((r) => [r.role, true])))
+        } catch { setClaims({}) }
         try {
-          const p = await ensureUserProfile(u)
-          // Keep profile's emailVerified flag in sync with Firebase Auth.
-          if (u.emailVerified && !p.emailVerified) {
-            await markEmailVerified(u.uid)
-            p.emailVerified = true
-          }
-          setProfile(p)
-        } catch {
-          setProfile(null)
-        }
+          setProfile(await ensureUserProfile(u))
+        } catch { setProfile(null) }
       } else {
         setProfile(null)
         setClaims({})
       }
       setLoading(false)
+    }
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, session) => {
+      // defer to avoid supabase-js lock reentrancy
+      setTimeout(() => hydrate(session?.user ?? null), 0)
     })
+    supabase.auth.getSession().then(({ data }) => hydrate(data.session?.user ?? null))
+    return () => subscription.unsubscribe()
   }, [])
 
   const refresh = async () => {
-    if (!user) return
-    await user.reload()
-    if (user.emailVerified && profile && !profile.emailVerified) {
-      await markEmailVerified(user.uid)
-      setProfile({ ...profile, emailVerified: true })
-    }
+    if (!supabase) return
+    const { data } = await supabase.auth.getUser()
+    if (data.user) setUser(data.user)
   }
 
   const refreshProfile = async () => {
     if (!user) return
-    const p = await ensureUserProfile(user)
-    setProfile(p)
+    setProfile(await ensureUserProfile(user))
   }
 
   const hasRole = (roles: StaffRole | StaffRole[]) =>
     (Array.isArray(roles) ? roles : [roles]).some((r) => claims[r] === true)
 
-  const providerIds = user?.providerData.map((p) => p.providerId) ?? []
-  const isPasswordUser = providerIds.includes('password')
-  const emailVerified = Boolean(user?.emailVerified)
+  const providerIds = user?.app_metadata?.providers ?? user?.identities?.map((i) => i.provider) ?? []
+  const isPasswordUser = providerIds.includes('email') || providerIds.includes('password')
+  const emailVerified = Boolean(user?.email_confirmed_at)
   // Google-verified users aren't forced through a second verification step.
   const needsVerification = Boolean(user) && isPasswordUser && !emailVerified
 
@@ -110,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     profile,
     loading,
-    configured: isFirebaseConfigured,
+    configured: isSupabaseConfigured,
     claims,
     isStaff: STAFF_ROLES.some((r) => claims[r] === true),
     hasRole,

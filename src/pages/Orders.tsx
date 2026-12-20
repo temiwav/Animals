@@ -17,8 +17,8 @@ const STATUS_TONE: Record<string, 'green' | 'orange' | 'red' | 'neutral' | 'outl
 export default function Orders() {
   const { user } = useAuth()
   const { data: orders, isLoading, isError } = useQuery({
-    queryKey: ['my-orders', user?.uid],
-    queryFn: () => listMyOrders(user!.uid),
+    queryKey: ['my-orders', user?.id],
+    queryFn: () => listMyOrders(user!.id),
     enabled: Boolean(user),
   })
 
@@ -45,7 +45,7 @@ function OrderCard({ order }: { order: OrderSummary }) {
   const [open, setOpen] = useState(false)
   const { data: detail, isLoading } = useQuery({
     queryKey: ['order', order.id],
-    queryFn: () => getMyOrder(user!.uid, order.id),
+    queryFn: () => getMyOrder(user!.id, order.id),
     enabled: open,
   })
 

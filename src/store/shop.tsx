@@ -46,16 +46,16 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   // On sign-in: merge the local guest selections into the user's cloud
   // cart/wishlist, then adopt the union locally.
   useEffect(() => {
-    if (!user || hydratedFor.current === user.uid) return
-    hydratedFor.current = user.uid
+    if (!user || hydratedFor.current === user.id) return
+    hydratedFor.current = user.id
     ;(async () => {
       try {
-        const remote = await loadRemote(user.uid)
+        const remote = await loadRemote(user.id)
         const merge = (a: string[], b: string[]) => [...new Set([...a, ...b])]
         await Promise.all([
-          mergeRemote(user.uid, 'cart', cartIds),
-          mergeRemote(user.uid, 'wishlist', wishlistIds),
-          mergeRemote(user.uid, 'saved', savedIds),
+          mergeRemote(user.id, 'cart', cartIds),
+          mergeRemote(user.id, 'wishlist', wishlistIds),
+          mergeRemote(user.id, 'saved', savedIds),
         ])
         setCartIds((c) => merge(c, remote.cart))
         setWishlistIds((w) => merge(w, remote.wishlist))
@@ -63,13 +63,13 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       } catch { /* cloud sync is best-effort; local state keeps working */ }
     })()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.uid])
+  }, [user?.id])
 
   useEffect(() => localStorage.setItem('pawmart_cart', JSON.stringify(cartIds)), [cartIds])
   useEffect(() => localStorage.setItem('pawmart_wishlist', JSON.stringify(wishlistIds)), [wishlistIds])
   useEffect(() => localStorage.setItem('pawmart_saved', JSON.stringify(savedIds)), [savedIds])
 
-  const uid = user?.uid
+  const uid = user?.id
   const addToCart = (id: string) => {
     const a = resolveById(id)
     if (!a || a.status !== 'available' || cartIds.includes(id)) return false

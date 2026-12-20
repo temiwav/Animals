@@ -1,135 +1,192 @@
-// Admin data layer — direct Firestore access governed by claim-gated rules
-// (staff reads; superAdmin/storeManager writes). Sensitive operations
+// Admin data layer — Supabase Postgres via the anon client; RLS gates staff
+// reads (is_staff) and admin writes (is_admin). Sensitive operations
 // (order status, deliveries, refunds, roles) still route through the Worker.
 
-import {
-  collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit as qLimit, getCountFromServer,
-  serverTimestamp, type QueryConstraint, type DocumentData,
-} from 'firebase/firestore'
-import { db } from '@/lib/firebase/firestore'
+import { supabase } from '@/lib/supabase'
 
-const col = (name: string) => collection(db!, name)
-const map = (d: DocumentData) => ({ id: d.id, ...d.data() })
+/** Simple equality filter passed by pages: eq('status', 'sold'). */
+export interface Filter { f: string; v: string | number | boolean }
+export const eq = (f: string, v: Filter['v']): Filter => ({ f, v })
 
-async function list(name: string, constraints: QueryConstraint[] = [], max = 200) {
-  const snap = await getDocs(query(col(name), ...constraints, qLimit(max)))
-  return snap.docs.map(map)
+/** Timestamp columns come back as ISO strings; wrap them so legacy
+ *  `value?.toDate?.()` and `value.seconds` call sites keep working. */
+const TS_FIELDS = new Set([
+  'createdAt', 'updatedAt', 'placedAt', 'listedAt', 'at', 'uploadedAt',
+  'subscribedAt', 'verifiedAt', 'paidAt', 'moderatedAt', 'grantedAt',
+  'lastLoginAt', 'releasedAt', 'dispatchedAt', 'deliveredAt', 'receivedAt',
+  'expiresAt', 'cancelledAt',
+])
+const wrapTs = (iso: string) => ({ seconds: Math.floor(new Date(iso).getTime() / 1000), toDate: () => new Date(iso) })
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const map = (r: Record<string, unknown>): any =>
+  Object.fromEntries(Object.entries(r).map(([k, v]) =>
+    [k, typeof v === 'string' && TS_FIELDS.has(k) ? wrapTs(v) : v]))
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function list(name: string, filters: Filter[] = [], max = 200, order?: [string, boolean]): Promise<any[]> {
+  let q = supabase!.from(name).select('*')
+  for (const { f, v } of filters) q = q.eq(f, v)
+  if (order) q = q.order(order[0], { ascending: order[1] })
+  const { data } = await q.limit(max)
+  return (data ?? []).map(map)
 }
 
-export const countWhere = async (name: string, constraints: QueryConstraint[] = []) =>
-  (await getCountFromServer(query(col(name), ...constraints))).data().count
+export const countWhere = async (name: string, filters: Filter[] = []) => {
+  let q = supabase!.from(name).select('id', { count: 'exact', head: true })
+  for (const { f, v } of filters) q = q.eq(f, v)
+  return (await q).count ?? 0
+}
 
 // ------------------------------------------------------------- dashboard
 export async function adminStats() {
   const [animals, dogs, cats, available, reserved, sold, unpublished,
     customers, orders, pendingOrders, deliveredOrders, transactions, paidTx] = await Promise.all([
-    countWhere('animals'), countWhere('animals', [where('categorySlug', '==', 'dogs')]),
-    countWhere('animals', [where('categorySlug', '==', 'cats')]),
-    countWhere('animals', [where('status', '==', 'available')]),
-    countWhere('animals', [where('status', '==', 'reserved')]),
-    countWhere('animals', [where('status', '==', 'sold')]),
-    countWhere('animals', [where('published', '==', false)]),
-    countWhere('users'),
+    countWhere('animals'), countWhere('animals', [eq('categorySlug', 'dogs')]),
+    countWhere('animals', [eq('categorySlug', 'cats')]),
+    countWhere('animals', [eq('status', 'available')]),
+    countWhere('animals', [eq('status', 'reserved')]),
+    countWhere('animals', [eq('status', 'sold')]),
+    countWhere('animals', [eq('published', false)]),
+    countWhere('profiles'),
     countWhere('orders'),
-    countWhere('orders', [where('status', '==', 'pending_payment')]),
-    countWhere('orders', [where('status', '==', 'delivered')]),
+    countWhere('orders', [eq('status', 'pending_payment')]),
+    countWhere('orders', [eq('status', 'delivered')]),
     countWhere('transactions'),
-    countWhere('transactions', [where('status', '==', 'successful')]),
+    countWhere('transactions', [eq('status', 'successful')]),
   ])
   return { animals, dogs, cats, available, reserved, sold, unpublished, customers, orders, pendingOrders, deliveredOrders, transactions, paidTx }
 }
 
 /** Revenue from successful non-demo transactions (demo orders excluded). */
 export async function revenueCents() {
-  const txs = await list('transactions', [where('status', '==', 'successful')], 500)
+  const txs = await list('transactions', [eq('status', 'successful')], 500)
   return txs
     .filter((t) => !String(t.orderCode ?? '').includes('DEMO'))
-    .reduce((s, t) => s + (t.amountCents ?? 0), 0)
+    .reduce((s, t) => s + Number(t.amountCents ?? 0), 0)
 }
 
 // -------------------------------------------------------------- animals
-export const listAdminAnimals = (filters: QueryConstraint[] = []) =>
-  list('animals', [orderBy('listedAt', 'desc'), ...filters], 300)
+export const listAdminAnimals = (filters: Filter[] = []) =>
+  list('animals', filters, 300, ['listedAt', false])
 
-export const getAnimal = (id: string) => getDoc(doc(db!, 'animals', id)).then(map)
+export const getAnimal = async (id: string) => {
+  const { data } = await supabase!.from('animals').select('*').eq('id', id).maybeSingle()
+  return data ? map(data) : null
+}
 
 export const saveAnimal = async (id: string, data: Record<string, unknown>) => {
-  await setDoc(doc(db!, 'animals', id), { ...data, updatedAt: serverTimestamp() }, { merge: true })
+  const { error } = await supabase!.from('animals').update(data).eq('id', id)
+  if (error) throw error
 }
-export const createAnimal = (data: Record<string, unknown>) => {
-  const ref = doc(col('animals'))
-  return setDoc(ref, { ...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp() }).then(() => ref.id)
+export const createAnimal = async (data: Record<string, unknown>) => {
+  const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20)
+  const { error } = await supabase!.from('animals').insert({ id, ...data })
+  if (error) throw error
+  return id
 }
-export const deleteAnimal = (id: string) => deleteDoc(doc(db!, 'animals', id))
+export const deleteAnimal = async (id: string) => {
+  const { error } = await supabase!.from('animals').delete().eq('id', id)
+  if (error) throw error
+}
 
-// animal image metadata — animals/{id}/images subcollection
+// animal image metadata — animal_images table
 export const listAnimalImages = (animalId: string) =>
-  list(`animals/${animalId}/images`, [orderBy('sortOrder', 'asc')])
+  list('animal_images', [eq('animalId', animalId)], 50, ['sortOrder', true])
 export const saveAnimalImage = async (animalId: string, imageId: string, data: Record<string, unknown>) => {
-  await setDoc(doc(db!, 'animals', animalId, 'images', imageId), { ...data, updatedAt: serverTimestamp() }, { merge: true })
+  const { error } = await supabase!.from('animal_images')
+    .upsert({ id: imageId, animalId, ...data })
+  if (error) throw error
   // Keep the flat primaryImage field used by the storefront catalogue in sync.
   if (data.primary === true) {
-    await updateDoc(doc(db!, 'animals', animalId), { primaryImage: data.url, updatedAt: serverTimestamp() }).catch(() => {})
+    await supabase!.from('animals').update({ primaryImage: data.url }).eq('id', animalId)
   }
 }
-export const deleteAnimalImage = (animalId: string, imageId: string) =>
-  deleteDoc(doc(db!, 'animals', animalId, 'images', imageId))
+export const deleteAnimalImage = async (animalId: string, imageId: string) => {
+  const { error } = await supabase!.from('animal_images').delete().eq('id', imageId).eq('animalId', animalId)
+  if (error) throw error
+}
 
 // --------------------------------------------------------------- breeds
-export const listAdminBreeds = () => list('breeds', [orderBy('name', 'asc')], 300)
-export const saveBreed = (id: string, data: Record<string, unknown>) =>
-  setDoc(doc(db!, 'breeds', id), { ...data, updatedAt: serverTimestamp() }, { merge: true })
-export const deleteBreed = (id: string) => deleteDoc(doc(db!, 'breeds', id))
+export const listAdminBreeds = () => list('breeds', [], 300, ['name', true])
+export const saveBreed = async (id: string, data: Record<string, unknown>) => {
+  const { error } = await supabase!.from('breeds').upsert({ id, ...data })
+  if (error) throw error
+}
+export const deleteBreed = async (id: string) => {
+  const { error } = await supabase!.from('breeds').delete().eq('id', id)
+  if (error) throw error
+}
 export const listAdminCategories = () => list('animalCategories', [], 50)
-export const saveCategory = (id: string, data: Record<string, unknown>) =>
-  setDoc(doc(db!, 'animalCategories', id), data, { merge: true })
+export const saveCategory = async (id: string, data: Record<string, unknown>) => {
+  const { error } = await supabase!.from('animalCategories').upsert({ id, ...data })
+  if (error) throw error
+}
 
 // -------------------------------------------------------------- medical
 export const listMedicalRecords = (animalId: string) =>
-  list(`animals/${animalId}/medicalRecords`, [orderBy('examinedAt', 'desc')])
-export const saveMedicalRecord = (animalId: string, recordId: string, data: Record<string, unknown>) =>
-  setDoc(doc(db!, 'animals', animalId, 'medicalRecords', recordId), { ...data, updatedAt: serverTimestamp() }, { merge: true })
-export const listMedicalDocuments = (animalId: string, recordId: string) =>
-  list(`animals/${animalId}/medicalRecords/${recordId}/documents`, [orderBy('uploadedAt', 'desc')], 50)
+  list('medical_records', [eq('animalId', animalId)], 100, ['examinedAt', false])
+export const saveMedicalRecord = async (animalId: string, recordId: string, data: Record<string, unknown>) => {
+  const { error } = await supabase!.from('medical_records')
+    .upsert({ id: recordId, animalId, ...data })
+  if (error) throw error
+}
+export const listMedicalDocuments = (_animalId: string, recordId: string) =>
+  list('medical_documents', [eq('recordId', recordId)], 50, ['uploadedAt', false])
 
 // ------------------------------------------------------------- customers
-export const listCustomers = () => list('users', [orderBy('createdAt', 'desc')], 300)
-export const getCustomer = (uid: string) => getDoc(doc(db!, 'users', uid)).then(map)
+export const listCustomers = () => list('profiles', [], 300, ['createdAt', false])
+export const getCustomer = async (uid: string) => {
+  const { data } = await supabase!.from('profiles').select('*').eq('id', uid).maybeSingle()
+  return data ? map(data) : null
+}
 export const customerOrders = (uid: string) =>
-  list('orders', [where('customerId', '==', uid), orderBy('placedAt', 'desc')], 100)
+  list('orders', [eq('customerId', uid)], 100, ['placedAt', false])
 
 // ---------------------------------------------------------------- orders
-export const listAdminOrders = (constraints: QueryConstraint[] = []) =>
-  list('orders', [orderBy('placedAt', 'desc'), ...constraints], 200)
-export const orderItems = (orderId: string) => list(`orders/${orderId}/items`)
+export const listAdminOrders = (filters: Filter[] = []) =>
+  list('orders', filters, 200, ['placedAt', false])
+export const orderItems = (orderId: string) => list('order_items', [eq('orderId', orderId)])
 export const orderStatusHistory = (orderId: string) =>
-  list(`orders/${orderId}/statusHistory`, [orderBy('at', 'desc')])
+  list('order_status_history', [eq('orderId', orderId)], 100, ['at', false])
 
 // -------------------------------------------------------------- payments
-export const listTransactions = (constraints: QueryConstraint[] = []) =>
-  list('transactions', [orderBy('createdAt', 'desc'), ...constraints], 300)
+export const listTransactions = (filters: Filter[] = []) =>
+  list('transactions', filters, 300, ['createdAt', false])
 
 // ------------------------------------------------------------ deliveries
-export const listDeliveries = () => list('deliveries', [orderBy('createdAt', 'desc')], 200)
+export const listDeliveries = () => list('deliveries', [], 200, ['createdAt', false])
 
 // ------------------------------------------------------------ promotions
 export const listCoupons = () => list('coupons', [], 200)
-export const saveCoupon = (id: string, data: Record<string, unknown>) =>
-  setDoc(doc(db!, 'coupons', id), data, { merge: true })
+export const saveCoupon = async (id: string, data: Record<string, unknown>) => {
+  const { error } = await supabase!.from('coupons').upsert({ id, ...data })
+  if (error) throw error
+}
 export const listDiscounts = () => list('discounts', [], 200)
-export const saveDiscount = (id: string, data: Record<string, unknown>) =>
-  setDoc(doc(db!, 'discounts', id), data, { merge: true })
+export const saveDiscount = async (id: string, data: Record<string, unknown>) => {
+  const { error } = await supabase!.from('discounts').upsert({ id, ...data })
+  if (error) throw error
+}
 
 // ---------------------------------------------------------------- reviews
-export const listReviews = () => list('reviews', [orderBy('createdAt', 'desc')], 200)
-export const moderateReview = (id: string, status: 'approved' | 'rejected') =>
-  updateDoc(doc(db!, 'reviews', id), { status, moderatedAt: serverTimestamp() })
+export const listReviews = () => list('reviews', [], 200, ['createdAt', false])
+export const moderateReview = async (id: string, status: 'approved' | 'rejected') => {
+  const { error } = await supabase!.from('reviews')
+    .update({ status, moderatedAt: new Date().toISOString() }).eq('id', id)
+  if (error) throw error
+}
 
 // --------------------------------------------------------------- settings
-export const getSetting = (id: string) => getDoc(doc(db!, 'businessSettings', id)).then((d) => d.exists() ? d.data() : null)
-export const saveSetting = (id: string, data: Record<string, unknown>) =>
-  setDoc(doc(db!, 'businessSettings', id), { ...data, isPublic: true, updatedAt: serverTimestamp() }, { merge: true })
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const getSetting = async (id: string): Promise<any> => {
+  const { data } = await supabase!.from('business_settings').select('data').eq('id', id).maybeSingle()
+  return (data?.data as Record<string, unknown>) ?? null
+}
+export const saveSetting = async (id: string, data: Record<string, unknown>) => {
+  const { error } = await supabase!.from('business_settings')
+    .upsert({ id, data, isPublic: true, updatedAt: new Date().toISOString() })
+  if (error) throw error
+}
 
 // -------------------------------------------------------------------- log
-export const listAuditLogs = (max = 200) => list('auditLogs', [orderBy('at', 'desc'), qLimit(max)], max)
+export const listAuditLogs = (max = 200) => list('audit_logs', [], max, ['at', false])

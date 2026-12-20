@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, ChevronUp } from 'lucide-react'
-import { where } from 'firebase/firestore'
+import { eq } from '@/services/admin'
 import { listAdminOrders, orderItems, orderStatusHistory } from '@/services/admin'
 import { callApi, ApiError } from '@/services/api'
 import { formatPrice } from '@/lib/format'
@@ -28,8 +28,8 @@ export default function OrdersAdmin() {
   const [err, setErr] = useState<string | null>(null)
 
   const filters = [
-    ...(status ? [where('status', '==', status)] : []),
-    ...(payStatus ? [where('paymentStatus', '==', payStatus)] : []),
+    ...(status ? [eq('status', status)] : []),
+    ...(payStatus ? [eq('paymentStatus', payStatus)] : []),
   ]
   const { data: orders, isLoading, isError } = useQuery({
     queryKey: ['admin-orders', status, payStatus], queryFn: () => listAdminOrders(filters),

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { Plus, Pencil, Trash2, Star } from 'lucide-react'
-import { where } from 'firebase/firestore'
+import { eq } from '@/services/admin'
 import { listAdminAnimals, saveAnimal, deleteAnimal, listAdminBreeds } from '@/services/admin'
 import { formatPrice } from '@/lib/format'
 import { Button, Input, Select, Badge } from '@/components/ui'
@@ -23,9 +23,9 @@ export default function AnimalsAdmin() {
   const [err, setErr] = useState<string | null>(null)
 
   const filters = [
-    ...(type ? [where('categorySlug', '==', type)] : []),
-    ...(breed ? [where('breedId', '==', breed)] : []),
-    ...(status ? [where('status', '==', status)] : []),
+    ...(type ? [eq('categorySlug', type)] : []),
+    ...(breed ? [eq('breedId', breed)] : []),
+    ...(status ? [eq('status', status)] : []),
   ]
   const { data: animals, isLoading, isError, error } = useQuery({
     queryKey: ['admin-animals', type, breed, status],

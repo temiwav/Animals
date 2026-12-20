@@ -1,53 +1,32 @@
-// PawMart — Firestore seed via the local Firebase CLI OAuth token (dev only).
-// Uses the Firestore REST API so no service-account key or Admin credential is
-// required; the CLI login's owner permissions authorize the writes.
-//   node scripts/seed-firestore-cli.mjs
-//
-// Seeds ONLY DEMO-* animals (isDemo: true). Idempotent by fixed doc ids.
+#!/usr/bin/env node
+// PawMart — Supabase demo seed (dev only). Mirrors the old Firestore seed:
+// categories, breeds, 20 DEMO-* animals + primary images, public settings.
+// Idempotent upserts by fixed ids. Never touches non-demo data.
+//   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/seed-supabase.mjs [--cleanup]
 
-import { readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join } from 'node:path'
-
-const CLIENT_ID = '563584335869-fgrhgmd47bqnekij5i8b5pr03ho849e6.apps.googleusercontent.com'
-const CLIENT_SECRET = 'j9iVZfS8kkCEFUPaAeJV0sAi'
-const PROJECT = 'animal-global'
-const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`
-
-const { tokens } = JSON.parse(readFileSync(join(homedir(), '.config', 'configstore', 'firebase-tools.json'), 'utf8'))
-if (!tokens?.refresh_token) { console.error('Run `firebase login` first.'); process.exit(1) }
-
-const tok = await (await fetch('https://oauth2.googleapis.com/token', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, refresh_token: tokens.refresh_token, grant_type: 'refresh_token' }),
-})).json()
-if (!tok.access_token) { console.error('Could not mint access token:', tok); process.exit(1) }
-const H = { Authorization: `Bearer ${tok.access_token}`, 'Content-Type': 'application/json' }
-
-// --- Firestore REST field helpers ---
-const f = {
-  s: (v) => ({ stringValue: v }),
-  i: (v) => ({ integerValue: String(v) }),
-  d: (v) => ({ doubleValue: v }),
-  b: (v) => ({ booleanValue: v }),
-  t: (d) => ({ timestampValue: d.toISOString() }),
-  a: (arr) => ({ arrayValue: { values: arr.map(f.s) } }),
-  n: () => ({ nullValue: null }),
+const { SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env
+if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+  console.error('Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY env vars.')
+  process.exit(1)
 }
-
-async function put(path, fields) {
-  const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${encodeURIComponent(k)}`).join('&')
-  const res = await fetch(`${BASE}/${path}?${mask}`, { method: 'PATCH', headers: H, body: JSON.stringify({ fields }) })
-  if (!res.ok) throw new Error(`PATCH ${path}: ${res.status} ${await res.text()}`)
+const H = {
+  apikey: SUPABASE_SERVICE_ROLE_KEY,
+  Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+  'Content-Type': 'application/json',
+  Prefer: 'resolution=merge-duplicates,return=minimal',
+}
+const rest = (p, init = {}) => fetch(`${SUPABASE_URL}/rest/v1/${p}`, { ...init, headers: { ...H, ...init.headers } })
+const upsert = async (table, rows) => {
+  const res = await rest(table, { method: 'POST', body: JSON.stringify(rows) })
+  if (!res.ok) { console.error(`${table}:`, await res.text()); process.exit(1) }
 }
 
 const cats = [
-  { id: 'dogs', name: 'Dogs', sortOrder: 1 },
-  { id: 'cats', name: 'Cats', sortOrder: 2 },
+  { id: 'dogs', slug: 'dogs', name: 'Dogs', sortOrder: 1 },
+  { id: 'cats', slug: 'cats', name: 'Cats', sortOrder: 2 },
 ]
 const dog = (slug, name, origin, size, temperament) =>
-  ({ id: `dogs-${slug}`, categoryId: 'dogs', categorySlug: 'dogs', slug, name, origin, sizeClass: size, temperament })
+  ({ id: `dogs-${slug}`, categoryId: 'dogs', categorySlug: 'dogs', slug, name, origin, sizeClass: size, temperament, active: true })
 const cat = (slug, name, origin, size, temperament) =>
   ({ ...dog(slug, name, origin, size, temperament), id: `cats-${slug}`, categoryId: 'cats', categorySlug: 'cats' })
 
@@ -70,8 +49,11 @@ const breeds = [
   cat('sphynx', 'Sphynx', 'Canada', 'medium', ['Energetic', 'Loving', 'Curious']),
   cat('russian-blue', 'Russian Blue', 'Russia', 'medium', ['Gentle', 'Reserved', 'Loyal']),
   cat('abyssinian', 'Abyssinian', 'Ethiopia', 'medium', ['Active', 'Curious', 'Playful']),
+  cat('bengal', 'Bengal', 'United States', 'medium', ['Athletic', 'Clever', 'Active']),
+  cat('ragdoll', 'Ragdoll', 'United States', 'large', ['Docile', 'Trusting', 'Relaxed']),
 ]
 
+// [code, name, breedId, breedSlug, breedName, catSlug, monthsAgo, gender, kg, colour, size, price, orig, status, featured, bestseller, loc, desc, img]
 const animals = [
   ['DEMO-D-0001', 'Bailey', 'dogs-golden-retriever', 'golden-retriever', 'Golden Retriever', 'dogs', 3, 'male', 7.2, 'Golden', 'large', 145000, 165000, 'available', true, true, 'Manchester, UK', 'Confident, people-oriented Golden Retriever puppy from health-tested parents.', '/images/dog-retriever-golden.jpg'],
   ['DEMO-D-0002', 'Rex', 'dogs-german-shepherd', 'german-shepherd', 'German Shepherd', 'dogs', 5, 'male', 14.5, 'Black & tan', 'large', 180000, 210000, 'available', true, true, 'Leeds, UK', 'Alert, confident German Shepherd puppy — parents hip-scored.', '/images/dog-german-shepherd.jpg'],
@@ -95,54 +77,44 @@ const animals = [
   ['DEMO-C-0010', 'Amber', 'cats-abyssinian', 'abyssinian', 'Abyssinian', 'cats', 5, 'female', 2.0, 'Ruddy', 'medium', 145000, 160000, 'available', false, false, 'Bristol, UK', 'Bright, ticked Abyssinian kitten — endlessly curious and always in motion.', '/images/cat-abyssinian.jpg'],
 ]
 
-// --cleanup: delete only DEMO-* animals and their image subdocs (never breeds,
-// categories, settings or non-demo records).
+// --cleanup: delete only DEMO animals (+cascading images) — nothing else.
 if (process.argv.includes('--cleanup')) {
-  const q = await (await fetch(`${BASE}:runQuery`, {
-    method: 'POST', headers: H,
-    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'animals' }], where: { fieldFilter: { field: { fieldPath: 'isDemo' }, op: 'EQUAL', value: { booleanValue: true } } } } }),
-  })).json()
-  const docs = (q ?? []).filter((r) => r.document).map((r) => r.document.name)
-  for (const name of docs) {
-    const imgs = await (await fetch(`https://firestore.googleapis.com/v1/${name}/images`, { headers: H })).json()
-    for (const i of imgs.documents ?? []) {
-      await fetch(`https://firestore.googleapis.com/v1/${i.name}`, { method: 'DELETE', headers: H })
-    }
-    const rec = await fetch(`https://firestore.googleapis.com/v1/${name}`, { method: 'DELETE', headers: H })
-    if (!rec.ok) console.error('delete failed', name)
-  }
-  console.log(`Removed ${docs.length} DEMO-* animal docs (+ image subdocs). Breeds/settings untouched.`)
+  const res = await rest('animals?isDemo=eq.true', { method: 'DELETE' })
+  if (!res.ok) { console.error(await res.text()); process.exit(1) }
+  console.log('Removed DEMO-* animals (images cascade). Breeds/settings untouched.')
   process.exit(0)
 }
 
-const now = new Date()
-for (const c of cats) await put(`animalCategories/${c.id}`, { name: f.s(c.name), sortOrder: f.i(c.sortOrder), active: f.b(true) })
-for (const b of breeds) await put(`breeds/${b.id}`, {
-  categoryId: f.s(b.categoryId), categorySlug: f.s(b.categorySlug), slug: f.s(b.slug), name: f.s(b.name),
-  origin: f.s(b.origin), sizeClass: f.s(b.sizeClass), temperament: f.a(b.temperament), active: f.b(true),
-})
-for (const a of animals) {
-  const [code, name, breedId, breedSlug, breedName, catSlug, monthsAgo, gender, kg, colour, size, price, orig, status, feat, best, loc, desc, img] = a
-  const dob = new Date(now); dob.setMonth(dob.getMonth() - monthsAgo)
-  await put(`animals/${code}`, {
-    animalCode: f.s(code), name: f.s(name), categoryId: f.s(catSlug), categorySlug: f.s(catSlug),
-    breedId: f.s(breedId), breedSlug: f.s(breedSlug), breedName: f.s(breedName),
-    dateOfBirth: f.t(dob), gender: f.s(gender), weightKg: f.d(kg), colour: f.s(colour), size: f.s(size),
-    description: f.s(desc), priceCents: f.i(price), originalPriceCents: orig == null ? f.n() : f.i(orig), currency: f.s('USD'),
-    status: f.s(status), published: f.b(true), featured: f.b(feat), bestseller: f.b(best), isDemo: f.b(true),
-    locationLabel: f.s(loc), healthSummary: f.s('First vaccination course complete, microchipped, vet examined.'),
-    medicalVerificationStatus: f.s('pending'),
-    microchipped: f.b(true), vaccinated: f.b(true), primaryImage: f.s(img),
-    createdAt: f.t(now), updatedAt: f.t(now),
-  })
-  await put(`animals/${code}/images/primary`, { url: f.s(img), alt: f.s(name), sortOrder: f.i(0), primary: f.b(true) })
-}
-await put('businessSettings/podCommitmentPct', { value: f.i(20), isPublic: f.b(true) })
-await put('businessSettings/announcementMessage', { value: f.s('Free delivery on eligible animal purchases'), isPublic: f.b(true) })
-for (const cc of ['US', 'GB', 'DE', 'FR', 'ES', 'IT', 'NL', 'IE'])
-  for (const catId of ['dogs', 'cats'])
-    await put(`destinationCompliance/${cc}-${catId}`, {
-      countryCode: f.s(cc), categoryId: f.s(catId), deliveryMethods: f.a(['standard', 'express', 'pickup']), enabled: f.b(true),
-    })
+await upsert('animalCategories', cats)
+console.log(`categories: ${cats.length}`)
+await upsert('breeds', breeds)
+console.log(`breeds: ${breeds.length}`)
 
-console.log(`Seeded ${cats.length} categories, ${breeds.length} breeds, ${animals.length} DEMO animals into ${PROJECT}`)
+const now = new Date()
+const animalRows = animals.map(([code, name, breedId, breedSlug, breedName, catSlug, monthsAgo, gender, kg, colour, size, price, orig, status, feat, best, loc, desc, img]) => {
+  const dob = new Date(now); dob.setMonth(dob.getMonth() - monthsAgo)
+  return {
+    id: code, animalCode: code, name, categoryId: catSlug, categorySlug: catSlug,
+    breedId, breedSlug, breedName,
+    dateOfBirth: dob.toISOString().slice(0, 10), gender, weightKg: kg, colour, size,
+    description: desc, priceCents: price, originalPriceCents: orig, currency: 'USD',
+    status, published: true, featured: feat, bestseller: best, isDemo: true,
+    locationLabel: loc, healthSummary: 'First vaccination course complete, microchipped, vet examined.',
+    medicalVerificationStatus: 'pending', microchipped: true, vaccinated: true,
+    primaryImage: img, listedAt: now.toISOString(), createdAt: now.toISOString(), updatedAt: now.toISOString(),
+  }
+})
+await upsert('animals', animalRows)
+console.log(`animals: ${animalRows.length}`)
+await upsert('animal_images', animalRows.map((a) => ({
+  id: `${a.id}-primary`, animalId: a.id, url: a.primaryImage, alt: a.name,
+  sortOrder: 0, primary: true, source: 'bundled',
+})))
+console.log(`images: ${animalRows.length}`)
+await upsert('business_settings', [
+  { id: 'podCommitmentPct', data: { value: 20 }, isPublic: true },
+  { id: 'announcementMessage', data: { value: 'Free delivery on eligible animal purchases' }, isPublic: true },
+  { id: 'deliveryFees', data: { standardFeeCents: 4900, expressMultiplier: 2, pickupFeeCents: 0 }, isPublic: true },
+])
+console.log('settings: 3')
+console.log('Seed complete.')
