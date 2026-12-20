@@ -3,8 +3,10 @@ import { ArrowRight, ShieldCheck, CreditCard, HeartHandshake, Headset, Syringe, 
 import { useState } from 'react'
 import { AnimalCard, AnimalImage } from '@/components/AnimalCard'
 import { SectionHeading, Button, Input } from '@/components/ui'
-import { animals, bestsellerAnimals, discountedAnimals, featuredAnimals } from '@/data/animals'
-import { dogBreeds, catBreeds } from '@/data/breeds'
+import { useAnimals, useBreeds } from '@/hooks/useCatalogue'
+import { subscribeNewsletter } from '@/services/catalogue'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import type { Animal } from '@/types'
 import { cn } from '@/lib/utils'
 
 function Hero() {
@@ -94,21 +96,21 @@ function CategoryCard({ to, title, img, caption }: { to: string; title: string; 
   )
 }
 
-function Categories() {
+function Categories({ dogCount, catCount, dogBreeds, catBreeds }: { dogCount: number; catCount: number; dogBreeds: number; catBreeds: number }) {
   return (
     <section className="container-paw mt-14">
       <SectionHeading title="Shop by category" sub="Healthy, vet-documented dogs and cats — no accessories, just companions." />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <CategoryCard to="/dogs" title="Dogs" caption={`${animals.filter(a => a.category === 'dog').length} friends waiting`} img="/images/dog-labrador.jpg" />
-        <CategoryCard to="/cats" title="Cats" caption={`${animals.filter(a => a.category === 'cat').length} friends waiting`} img="/images/cat-maine-coon.jpg" />
-        <CategoryCard to="/breeds#dogs" title="Popular Dog Breeds" caption={`${dogBreeds.length} breeds`} img="/images/dog-husky.jpg" />
-        <CategoryCard to="/breeds#cats" title="Popular Cat Breeds" caption={`${catBreeds.length} breeds`} img="/images/cat-persian.jpg" />
+        <CategoryCard to="/dogs" title="Dogs" caption={`${dogCount} friends waiting`} img="/images/dog-labrador.jpg" />
+        <CategoryCard to="/cats" title="Cats" caption={`${catCount} friends waiting`} img="/images/cat-maine-coon.jpg" />
+        <CategoryCard to="/breeds#dogs" title="Popular Dog Breeds" caption={`${dogBreeds} breeds`} img="/images/dog-husky.jpg" />
+        <CategoryCard to="/breeds#cats" title="Popular Cat Breeds" caption={`${catBreeds} breeds`} img="/images/cat-persian.jpg" />
       </div>
     </section>
   )
 }
 
-function AnimalRail({ title, sub, list }: { title: string; sub: string; list: typeof animals }) {
+function AnimalRail({ title, sub, list }: { title: string; sub: string; list: Animal[] }) {
   return (
     <section className="container-paw mt-14">
       <SectionHeading title={title} sub={sub} action={<Link to="/shop" className="btn-pill border border-ink/15 bg-white px-5 py-2 text-xs hover:border-green hover:text-green">View all <ArrowRight className="h-3.5 w-3.5" /></Link>} />
@@ -120,7 +122,8 @@ function AnimalRail({ title, sub, list }: { title: string; sub: string; list: ty
 }
 
 function PopularBreeds() {
-  const picks = [...dogBreeds.slice(0, 3), ...catBreeds.slice(0, 3)]
+  const { data: allBreeds } = useBreeds()
+  const picks = [...allBreeds.filter(b => b.category === 'dog').slice(0, 3), ...allBreeds.filter(b => b.category === 'cat').slice(0, 3)]
   return (
     <section className="container-paw mt-14">
       <SectionHeading title="Browse by breed" sub="Explore temperament, origin and available animals per breed." action={<Link to="/breeds" className="btn-pill border border-ink/15 bg-white px-5 py-2 text-xs hover:border-green hover:text-green">All breeds</Link>} />
@@ -210,9 +213,13 @@ function Testimonials() {
 function Newsletter() {
   const [email, setEmail] = useState('')
   const [state, setState] = useState<'idle' | 'error' | 'done'>('idle')
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
-    setState(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? 'done' : 'error')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setState('error')
+    if (isSupabaseConfigured) {
+      try { await subscribeNewsletter(email) } catch { return setState('error') }
+    }
+    setState('done')
   }
   return (
     <section className="container-paw mt-16">
@@ -241,14 +248,21 @@ function Newsletter() {
 }
 
 export default function Home() {
+  const { data: animals } = useAnimals()
+  const { data: allBreeds } = useBreeds()
   return (
     <>
       <Hero />
       <TrustRow />
-      <Categories />
-      <AnimalRail title="Featured animals" sub="Hand-picked companions ready to meet their families." list={featuredAnimals} />
-      <AnimalRail title="Bestsellers" sub="Our most-loved dogs and cats this season." list={bestsellerAnimals.slice(0, 4)} />
-      <AnimalRail title="Special offers" sub="Wonderful companions at reduced adoption pricing." list={discountedAnimals.slice(0, 4)} />
+      <Categories
+        dogCount={animals.filter(a => a.category === 'dog').length}
+        catCount={animals.filter(a => a.category === 'cat').length}
+        dogBreeds={allBreeds.filter(b => b.category === 'dog').length}
+        catBreeds={allBreeds.filter(b => b.category === 'cat').length}
+      />
+      <AnimalRail title="Featured animals" sub="Hand-picked companions ready to meet their families." list={animals.filter(a => a.featured)} />
+      <AnimalRail title="Bestsellers" sub="Our most-loved dogs and cats this season." list={animals.filter(a => a.bestseller).slice(0, 4)} />
+      <AnimalRail title="Special offers" sub="Wonderful companions at reduced adoption pricing." list={animals.filter(a => (a.originalPrice ?? 0) > a.price).slice(0, 4)} />
       <PopularBreeds />
       <VetTrust />
       <Testimonials />

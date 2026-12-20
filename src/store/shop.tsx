@@ -1,6 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Animal } from '@/types'
 import { animalById } from '@/data/animals'
+import { lookupAnimal, registerAnimals } from '@/services/registry'
+import { animals as demoAnimals } from '@/data/animals'
+
+registerAnimals(demoAnimals)
+const resolveById = (id: string) => lookupAnimal(id) ?? animalById(id)
 
 interface ShopState {
   cartIds: string[]
@@ -39,7 +44,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   useEffect(() => localStorage.setItem('pawmart_saved', JSON.stringify(savedIds)), [savedIds])
 
   const addToCart = (id: string) => {
-    const a = animalById(id)
+    const a = resolveById(id)
     if (!a || a.status !== 'available' || cartIds.includes(id)) return false
     setCartIds((c) => [...c, id])
     setSavedIds((s) => s.filter((x) => x !== id))
@@ -56,7 +61,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const moveToCart = (id: string) => addToCart(id)
 
   const value = useMemo<ShopState>(() => {
-    const resolve = (ids: string[]) => ids.map(animalById).filter((a): a is Animal => !!a)
+    const resolve = (ids: string[]) => ids.map(resolveById).filter((a): a is Animal => !!a)
     const cart = resolve(cartIds)
     return {
       cartIds,

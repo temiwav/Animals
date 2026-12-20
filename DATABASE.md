@@ -31,6 +31,16 @@ reviews, notifications, destination_compliance, audit_logs
   order_manager, finance_manager, delivery_manager, customer`
 - `user_roles(user_id pk/fk → profiles, role_code pk/fk → roles, granted_by,
   granted_at)` — composite PK.
+- `staff_permissions(user_id pk/fk, permission pk, granted_by, granted_at)` —
+  fine-grained capability grants on top of roles.
+
+> **Phase 2 status:** implemented in `supabase/migrations/20261220000100_schema.sql`
+> (+ `20261220000200_functions.sql`, `20261220000300_rls.sql`,
+> `20261220000400_storage.sql`). Additional tables vs. this design: `animal_attributes`,
+> `medications`, `microchip_records`, `discount_rules`, `coupon_redemptions`,
+> `newsletter_subscriptions`, `business_settings`; `animals` gained `is_published`,
+> `is_demo`, `animal_code`, `dob`-derived age via the `animal_listings` view, and
+> statuses `draft/available/reserved/sold/unavailable/archived`.
 
 ### Catalogue
 - `animal_categories(id, slug unique, name, description, image_url, sort_order,

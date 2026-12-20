@@ -2,11 +2,12 @@ import { Link, Navigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { AnimalImage } from '@/components/AnimalCard'
 import { SectionHeading, Badge } from '@/components/ui'
-import { dogBreeds, catBreeds, breeds } from '@/data/breeds'
-import { animals } from '@/data/animals'
+import { useAnimals, useBreeds } from '@/hooks/useCatalogue'
+import type { Breed } from '@/types'
 import { useParams } from 'react-router-dom'
 
-export function BreedGrid({ list }: { list: typeof breeds }) {
+export function BreedGrid({ list }: { list: Breed[] }) {
+  const { data: animals } = useAnimals()
   return (
     <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
       {list.map((b) => {
@@ -32,6 +33,9 @@ export function BreedGrid({ list }: { list: typeof breeds }) {
 }
 
 export default function Breeds() {
+  const { data: allBreeds } = useBreeds()
+  const dogBreeds = allBreeds.filter((b) => b.category === 'dog')
+  const catBreeds = allBreeds.filter((b) => b.category === 'cat')
   return (
     <div className="container-paw py-10">
       <h1 className="font-display text-3xl font-semibold sm:text-4xl">Explore breeds</h1>

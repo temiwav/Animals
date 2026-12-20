@@ -25,3 +25,18 @@ All notable changes to this project will be documented in this file.
 - Working search, filters, sorting, wishlist, cart, save-for-later
   (localStorage), checkout validation with POD commitment-fee display.
 - 20 licensed breed photos (Dog CEO API, TheCatAPI) in `public/images`.
+
+### Added — Phase 2
+- Supabase schema migrations: 36 tables, enums, `animal_listings` view,
+  `handle_new_user` trigger (`supabase/migrations/20261220000100_schema.sql`).
+- Database functions: `has_role`/`is_staff`/`audit`, `reserve_animal`,
+  `release_reservation`, `expire_reservations`, `create_order` (atomic,
+  DB-side pricing, single-sale guarantees), `verify_medical_document`.
+- RLS policies on every table; private `medical-docs` bucket with
+  signed-URL access model; 5 storage buckets configured.
+- Edge functions: `reservation-sweep`, `medical-sign-url`.
+- `supabase/config.toml`, `supabase/seed.sql` (DEMO-* records only).
+- Frontend service layer (`services/catalogue`, `hooks/useCatalogue`,
+  TanStack Query) — live Supabase when `VITE_SUPABASE_*` set, explicit
+  demo fallback otherwise; loading/error states; `Demo catalogue` badge.
+- `docs/SUPABASE_SETUP.md` — full setup + testing checklist.

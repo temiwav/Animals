@@ -17,6 +17,7 @@ export interface Breed {
 /** Phase-1 demonstration animal record — replaced by Supabase data in Phase 2. */
 export interface Animal {
   id: string // human-readable animal code, e.g. PM-D-0001
+  uuid?: string // database primary key when sourced from Supabase
   name: string
   category: Category
   breedSlug: string

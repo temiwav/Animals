@@ -3,14 +3,16 @@ import { useSearchParams } from 'react-router-dom'
 import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { AnimalCard } from '@/components/AnimalCard'
 import { Input, Select, Button, Badge } from '@/components/ui'
-import { animals } from '@/data/animals'
-import { breeds, breedBySlug } from '@/data/breeds'
+import { useAnimals, useBreeds } from '@/hooks/useCatalogue'
 import type { Category, Gender } from '@/types'
+import { Loader2 } from 'lucide-react'
 
 type Sort = 'newest' | 'price-asc' | 'price-desc' | 'age'
 
 export function Catalogue({ fixedCategory, title, sub }: { fixedCategory?: Category; title?: string; sub?: string }) {
   const [params, setParams] = useSearchParams()
+  const { data: animals, isLoading, error, isDemo } = useAnimals({ category: fixedCategory })
+  const { data: allBreeds } = useBreeds()
   const [q, setQ] = useState(params.get('q') ?? '')
   const breedParam = params.get('breed') ?? ''
   const [breed, setBreed] = useState(breedParam)
@@ -21,7 +23,7 @@ export function Catalogue({ fixedCategory, title, sub }: { fixedCategory?: Categ
   const [sort, setSort] = useState<Sort>('newest')
   const [showFilters, setShowFilters] = useState(false)
 
-  const visibleBreeds = breeds.filter((b) => !fixedCategory || b.category === fixedCategory)
+  const visibleBreeds = allBreeds.filter((b) => !fixedCategory || b.category === fixedCategory)
 
   const results = useMemo(() => {
     let list = animals.filter((a) => !fixedCategory || a.category === fixedCategory)
@@ -103,13 +105,16 @@ export function Catalogue({ fixedCategory, title, sub }: { fixedCategory?: Categ
     <div className="container-paw py-10">
       <div className="mb-8">
         <h1 className="font-display text-3xl font-semibold sm:text-4xl">{title ?? 'Shop all animals'}</h1>
-        <p className="mt-1 text-ink/60">{sub ?? 'Every listing is an individually documented companion.'}</p>
+        <p className="mt-1 text-ink/60">
+          {sub ?? 'Every listing is an individually documented companion.'}
+          {isDemo && <Badge tone="outline" className="ml-2 align-middle normal-case">Demo catalogue</Badge>}
+        </p>
       </div>
       <div className="grid gap-8 lg:grid-cols-[260px_1fr]">
         <aside className="hidden lg:block"><div className="sticky top-32 rounded-2xl border border-ink/10 bg-white p-5">{filters}</div></aside>
         <div>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-ink/60">{results.length} result{results.length === 1 ? '' : 's'}{breed && breedBySlug(breed) && <> · <Badge tone="outline">{breedBySlug(breed)!.name}</Badge></>}</p>
+            <p className="text-sm text-ink/60">{results.length} result{results.length === 1 ? '' : 's'}{breed && allBreeds.find(b => b.slug === breed) && <> · <Badge tone="outline">{allBreeds.find(b => b.slug === breed)!.name}</Badge></>}</p>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" className="lg:hidden" onClick={() => setShowFilters(true)}><SlidersHorizontal className="h-4 w-4" /> Filters</Button>
               <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="w-40">
@@ -117,7 +122,15 @@ export function Catalogue({ fixedCategory, title, sub }: { fixedCategory?: Categ
               </Select>
             </div>
           </div>
-          {results.length === 0 ? (
+          {isLoading ? (
+            <div className="flex items-center justify-center gap-2 rounded-2xl border border-ink/10 bg-white p-16 text-ink/55">
+              <Loader2 className="h-5 w-5 animate-spin" /> Loading animals…
+            </div>
+          ) : error ? (
+            <div className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center text-sm text-red-700">
+              Couldn't load the catalogue. Please try again later.
+            </div>
+          ) : results.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-ink/20 bg-white p-16 text-center">
               <p className="font-display text-xl">No animals match those filters</p>
               <p className="mt-1 text-sm text-ink/55">Try widening your search.</p>
@@ -148,8 +161,8 @@ export function Catalogue({ fixedCategory, title, sub }: { fixedCategory?: Categ
 
 export default function Shop() { return <Catalogue /> }
 export function Dogs() {
-  return <Catalogue fixedCategory="dog" title="Dogs & puppies" sub={`${animals.filter(a=>a.category==='dog').length} wonderful dogs, each individually documented.`} />
+  return <Catalogue fixedCategory="dog" title="Dogs & puppies" sub="Wonderful dogs, each individually documented." />
 }
 export function Cats() {
-  return <Catalogue fixedCategory="cat" title="Cats & kittens" sub={`${animals.filter(a=>a.category==='cat').length} charming cats, each individually documented.`} />
+  return <Catalogue fixedCategory="cat" title="Cats & kittens" sub="Charming cats, each individually documented." />
 }

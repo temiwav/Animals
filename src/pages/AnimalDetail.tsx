@@ -1,19 +1,24 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Heart, MapPin, ShieldCheck, ShieldQuestion, ShoppingCart, Syringe, Stethoscope, FileCheck2, Microchip, Scale, Palette, Ruler, Zap } from 'lucide-react'
+import { ArrowLeft, Heart, Loader2, MapPin, ShieldCheck, ShieldQuestion, ShoppingCart, Syringe, Stethoscope, FileCheck2, Microchip, Scale, Palette, Ruler, Zap } from 'lucide-react'
 import { AnimalCard, AnimalImage } from '@/components/AnimalCard'
 import { Badge, Button, SectionHeading } from '@/components/ui'
-import { animalById, animals } from '@/data/animals'
-import { breedBySlug } from '@/data/breeds'
+import { useAnimal, useAnimals, useBreeds } from '@/hooks/useCatalogue'
 import { ageLabel, discountPct, formatPrice } from '@/lib/format'
 import { useShop } from '@/store/shop'
 import { cn } from '@/lib/utils'
 
 export default function AnimalDetail() {
   const { id } = useParams()
-  const animal = animalById(id ?? '')
+  const { data: animal, isLoading } = useAnimal(id)
+  const { data: allAnimals } = useAnimals(animal ? { category: animal.category } : {})
+  const { data: allBreeds } = useBreeds()
   const [img, setImg] = useState(0)
   const { addToCart, toggleWishlist, wishlistIds, cartIds } = useShop()
+
+  if (isLoading) {
+    return <div className="container-paw flex justify-center py-24 text-ink/55"><Loader2 className="h-6 w-6 animate-spin" /></div>
+  }
 
   if (!animal) {
     return (
@@ -24,13 +29,13 @@ export default function AnimalDetail() {
     )
   }
 
-  const breed = breedBySlug(animal.breedSlug)
+  const breed = allBreeds.find((b) => b.slug === animal.breedSlug)
   const pct = discountPct(animal)
   const wished = wishlistIds.includes(animal.id)
   const inCart = cartIds.includes(animal.id)
   const unavailable = animal.status !== 'available'
-  const related = animals.filter((a) => a.id !== animal.id && a.breedSlug === animal.breedSlug).concat(
-    animals.filter((a) => a.id !== animal.id && a.breedSlug !== animal.breedSlug && a.category === animal.category),
+  const related = allAnimals.filter((a) => a.id !== animal.id && a.breedSlug === animal.breedSlug).concat(
+    allAnimals.filter((a) => a.id !== animal.id && a.breedSlug !== animal.breedSlug && a.category === animal.category),
   ).slice(0, 4)
 
   const facts = [

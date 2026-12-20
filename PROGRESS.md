@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | 0 | Audit, branding, interface spec, architecture, docs | ✅ Complete | docs/ROADMAP.md + this file |
 | 1 | Frontend foundation (Frisk-style UI) | ✅ Complete | Customer storefront, demo data, local cart/wishlist |
-| 2 | Supabase backend, DB, storage, RLS | ⬜ | — |
+| 2 | Supabase backend, DB, storage, RLS | ✅ Implemented* | Migrations+RLS+storage+services written; *untested vs live DB — no credentials/CLI in env (see docs/SUPABASE_SETUP.md) |
 | 3 | Auth & customer accounts | ⬜ | — |
 | 4 | Catalogue, cart, checkout | ⬜ | — |
 | 5 | Bachs payments & finance | ⬜ | — |
