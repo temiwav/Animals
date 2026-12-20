@@ -56,3 +56,11 @@ Set with `wrangler secret put <NAME>` inside `worker/` — **never** in `wrangle
   (with `wrangler dev`), `FRONTEND_ORIGIN=http://localhost:5173`.
 - **Production:** same names with production values + `FRONTEND_ORIGIN=<prod domain>`.
 - Secrets must **never** appear in `VITE_` variables, Git, or the admin UI.
+
+## Deployed URLs (Phase P.1)
+
+- Frontend (Vercel): `https://animals-tfx6.vercel.app`
+- Worker (Cloudflare): `https://pawmart-api.pawmart.workers.dev` (`/health` live; cron `*/15 * * * *`)
+- `VITE_API_BASE_URL` set in Vercel production env vars.
+- `FRONTEND_ORIGIN` / `APP_BASE_URL` set in `worker/wrangler.toml` [vars].
+- Pending: `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `BACHS_API_KEY`, `BACHS_WEBHOOK_SECRET`, `CLOUDINARY_*` via `wrangler secret put`.
