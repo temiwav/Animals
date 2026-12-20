@@ -1,0 +1,30 @@
+import { callApi } from './api'
+
+export interface IntegrationStatus {
+  worker: { ok: boolean; environment: string | null; frontendOrigin: string | null }
+  supabase: { url: string | null; anonKeyHint: string; serviceRoleKey: 'configured' | 'missing' }
+  bachs: {
+    environment: 'sandbox' | 'live'
+    apiKey: 'configured' | 'missing'
+    webhookSecret: 'configured' | 'missing'
+    baseUrl: string | null
+    liveCredentials: 'configured' | 'missing'
+    lastWebhook: { id: string; type: string; receivedAt: string; status?: string } | null
+    lastPayment: { reference: string; updatedAt: string; amountCents: number; currency: string } | null
+    lastFailedPayment: { reference: string; updatedAt: string } | null
+  }
+  cloudinary: { cloudName: string | null; apiKey: string; apiSecret: string }
+  email: { configured: boolean; note: string }
+  lastChecks: Record<string, { ok: boolean; detail: string; at: string }>
+}
+
+export const getIntegrationStatus = () => callApi<Record<string, never>, IntegrationStatus>('getIntegrationStatus', {})
+
+export const testIntegration = (id: 'supabase' | 'bachs' | 'cloudinary' | 'email') =>
+  callApi<{ id: string }, { ok: boolean; detail: string }>('testIntegration', { id })
+
+export const setBachsEnvironment = (environment: 'sandbox' | 'live') =>
+  callApi<{ environment: string; confirm: string }, { environment: string }>(
+    'setBachsEnvironment',
+    { environment, confirm: `SWITCH_TO_${environment.toUpperCase()}` },
+  )

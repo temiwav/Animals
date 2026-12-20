@@ -8,6 +8,7 @@ import { dbGet, dbInsert, dbPatch, dbRpc, dbWhere, rid } from './db.js'
 import { str } from './validate.js'
 import { audit, requireRole } from './handlers.js'
 import { createCheckoutSession, getCheckoutSession, createRefund, verifyWebhookSignature, decimalToCents } from './bachs.js'
+import { withBachsEnv } from './integrations.js'
 
 const CURRENCY = 'USD'
 
@@ -21,7 +22,8 @@ const publicTx = (t) => ({
 })
 
 // -------------------------------------------------------- initializePayment
-export async function initializePayment(env, auth, body) {
+export async function initializePayment(env0, auth, body) {
+  const env = await withBachsEnv(env0)
   const orderId = str(body?.orderId, 'orderId')
   const o = await dbGet(env, 'orders', orderId)
   if (!o) throw new ApiError(404, 'Order not found.')
@@ -86,7 +88,8 @@ async function loadTransactionForSession(env, session) {
 }
 
 // ------------------------------------------------------------ verifyPayment
-export async function verifyPayment(env, auth, body) {
+export async function verifyPayment(env0, auth, body) {
+  const env = await withBachsEnv(env0)
   const checkoutId = str(body?.checkoutId, 'checkoutId')
   const session = await getCheckoutSession(env, checkoutId)
   const tx = await loadTransactionForSession(env, session)
@@ -120,14 +123,18 @@ export async function getPaymentStatus(env, auth, body) {
 
 // ------------------------------------------------------------ bachsWebhook
 // Public route — authenticity comes from the HMAC signature, not user auth.
-export async function bachsWebhook(request, env) {
-  if (!env.BACHS_WEBHOOK_SECRET) return new Response('Webhook not configured', { status: 503 })
+export async function bachsWebhook(request, env0) {
+  const env = await withBachsEnv(env0)
+  const secrets = env.BACHS_RESOLVED?.webhookSecrets ?? [env.BACHS_WEBHOOK_SECRET].filter(Boolean)
+  if (!secrets.length) return new Response('Webhook not configured', { status: 503 })
   const rawBody = await request.text()
-  const ok = await verifyWebhookSignature(env.BACHS_WEBHOOK_SECRET, rawBody, {
+  const hdrs = {
     v2: request.headers.get('X-Bachs-Signature-V2'),
     timestamp: request.headers.get('X-Bachs-Timestamp'),
     signature: request.headers.get('X-Bachs-Signature'),
-  })
+  }
+  let ok = false
+  for (const s of secrets) { if (await verifyWebhookSignature(s, rawBody, hdrs)) { ok = true; break } }
   if (!ok) return new Response('Invalid signature', { status: 400 })
 
   let event
@@ -181,7 +188,8 @@ export async function bachsWebhook(request, env) {
 }
 
 // ------------------------------------------------------------- refundPayment
-export async function refundPayment(env, auth, body) {
+export async function refundPayment(env0, auth, body) {
+  const env = await withBachsEnv(env0)
   requireRole(auth, ['superAdmin', 'financeManager'])
   const transactionId = str(body?.transactionId, 'transactionId')
   const reason = str(body?.reason, 'reason', { required: false, max: 200 })

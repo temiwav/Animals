@@ -45,6 +45,9 @@ const ReviewsAdmin = lazy(() => import('@/pages/admin/ReviewsAdmin'))
 const SettingsAdmin = lazy(() => import('@/pages/admin/SettingsAdmin'))
 const StaffAdmin = lazy(() => import('@/pages/admin/StaffAdmin'))
 const ActivityAdmin = lazy(() => import('@/pages/admin/ActivityAdmin'))
+const MediaAdmin = lazy(() => import('@/pages/admin/MediaAdmin'))
+const ReportsAdmin = lazy(() => import('@/pages/admin/ReportsAdmin'))
+const IntegrationsAdmin = lazy(() => import('@/pages/admin/IntegrationsAdmin'))
 
 const Fallback = (
   <div className="container-paw flex min-h-[40vh] items-center justify-center">
@@ -102,6 +105,9 @@ const router = createBrowserRouter([
       { path: 'reviews', element: <ReviewsAdmin /> },
       { path: 'settings', element: <SettingsAdmin /> },
       { path: 'staff', element: <StaffAdmin /> },
+      { path: 'media', element: <MediaAdmin /> },
+      { path: 'reports', element: <ReportsAdmin /> },
+      { path: 'integrations', element: <IntegrationsAdmin /> },
       { path: 'activity', element: <ActivityAdmin /> },
     ],
   },

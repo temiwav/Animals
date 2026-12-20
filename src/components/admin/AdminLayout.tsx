@@ -3,6 +3,7 @@ import { NavLink, Outlet, Link } from 'react-router-dom'
 import {
   LayoutDashboard, PawPrint, Dna, FolderTree, Stethoscope, Users, Package,
   CreditCard, Truck, Tag, Star, Settings, ShieldCheck, ScrollText, Menu, X, Store,
+  Images, BarChart3, Plug,
 } from 'lucide-react'
 import { useAuth, type StaffRole } from '@/contexts/AuthContext'
 import { Logo } from '@/components/Logo'
@@ -16,6 +17,7 @@ const NAV: NavItem[] = [
   { to: '/admin/animals', label: 'Animals', icon: PawPrint, roles: ['superAdmin', 'storeManager', 'veterinarian'] },
   { to: '/admin/breeds', label: 'Breeds', icon: Dna, roles: ['superAdmin', 'storeManager'] },
   { to: '/admin/categories', label: 'Categories', icon: FolderTree, roles: ['superAdmin', 'storeManager'] },
+  { to: '/admin/media', label: 'Media Library', icon: Images, roles: ['superAdmin', 'storeManager', 'veterinarian'] },
   { to: '/admin/medical', label: 'Medical Records', icon: Stethoscope, roles: ['superAdmin', 'storeManager', 'veterinarian'] },
   { to: '/admin/customers', label: 'Customers', icon: Users, roles: ['superAdmin', 'storeManager', 'orderManager', 'supportAgent'] },
   { to: '/admin/orders', label: 'Orders', icon: Package, roles: ['superAdmin', 'storeManager', 'orderManager', 'financeManager', 'deliveryManager'] },
@@ -23,6 +25,8 @@ const NAV: NavItem[] = [
   { to: '/admin/deliveries', label: 'Deliveries', icon: Truck, roles: ['superAdmin', 'deliveryManager', 'orderManager'] },
   { to: '/admin/promotions', label: 'Promotions', icon: Tag, roles: ['superAdmin', 'storeManager'] },
   { to: '/admin/reviews', label: 'Reviews', icon: Star, roles: ALL },
+  { to: '/admin/reports', label: 'Reports', icon: BarChart3, roles: ['superAdmin', 'financeManager', 'storeManager'] },
+  { to: '/admin/integrations', label: 'Integrations', icon: Plug, roles: ['superAdmin'] },
   { to: '/admin/settings', label: 'Business Settings', icon: Settings, roles: ['superAdmin'] },
   { to: '/admin/staff', label: 'Admin Users', icon: ShieldCheck, roles: ['superAdmin'] },
   { to: '/admin/activity', label: 'Activity Logs', icon: ScrollText, roles: ALL },

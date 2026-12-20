@@ -21,3 +21,4 @@ ui-debug.log
 .firebase/
 serviceAccount*.json
 .wrangler/
+.dev.vars

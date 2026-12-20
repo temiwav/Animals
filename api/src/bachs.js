@@ -9,8 +9,11 @@
 
 const enc = new TextEncoder()
 
+// env.BACHS_RESOLVED is injected by withBachsEnv() (integrations.js) and
+// selects sandbox vs live credentials. Default: sandbox.
+const bKey = (env) => env.BACHS_RESOLVED?.apiKey ?? env.BACHS_API_KEY
 export const bachsBase = (env) =>
-  (env.BACHS_BASE_URL || 'https://sandbox-api.bachs.io').replace(/\/$/, '')
+  (env.BACHS_RESOLVED?.baseUrl || env.BACHS_BASE_URL || 'https://sandbox-api.bachs.io').replace(/\/$/, '')
 
 /** Firestore stores integer cents; Bachs wants a decimal string. */
 export const centsToDecimal = (cents) =>
@@ -23,11 +26,11 @@ export const decimalToCents = (s) => {
 }
 
 async function bachsRequest(env, method, path, { body, idempotencyKey } = {}) {
-  if (!env.BACHS_API_KEY) throw new Error('BACHS_API_KEY is not configured.')
+  if (!bKey(env)) throw new Error('BACHS_API_KEY is not configured.')
   const res = await fetch(`${bachsBase(env)}${path}`, {
     method,
     headers: {
-      Authorization: `Bearer ${env.BACHS_API_KEY}`,
+      Authorization: `Bearer ${bKey(env)}`,
       'Content-Type': 'application/json',
       Accept: 'application/json',
       ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey.slice(0, 255) } : {}),

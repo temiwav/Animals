@@ -1,0 +1,151 @@
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { CheckCircle2, XCircle, Loader2, RefreshCw, AlertTriangle } from 'lucide-react'
+import { getIntegrationStatus, testIntegration, setBachsEnvironment, type IntegrationStatus } from '@/services/integrations'
+import { isApiConfigured } from '@/services/api'
+import { isSupabaseConfigured } from '@/lib/supabase'
+import { Button } from '@/components/ui'
+import { PageTitle, Card, Loading, ErrorBox, Notice, ConfirmDialog } from './shared'
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
+const WEBHOOK_URL = API_BASE ? `${API_BASE}/webhooks/bachs` : null
+
+function StatusDot({ ok }: { ok: boolean | null }) {
+  if (ok === null) return <span className="h-2.5 w-2.5 rounded-full bg-ink/20" />
+  return ok ? <CheckCircle2 className="h-4 w-4 text-green" /> : <XCircle className="h-4 w-4 text-red-600" />
+}
+
+function Row({ label, value, ok }: { label: string; value: React.ReactNode; ok?: boolean | null }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-ink/5 py-2 text-sm last:border-0">
+      <span className="text-ink/60">{label}</span>
+      <span className="flex items-center gap-2 font-medium">{ok !== undefined && <StatusDot ok={ok} />}{value}</span>
+    </div>
+  )
+}
+
+function IntegrationCard({ title, children, onTest, testing, check }: {
+  title: string; children: React.ReactNode; onTest?: () => void; testing?: boolean
+  check?: { ok: boolean; detail: string; at: string }
+}) {
+  return (
+    <Card>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-semibold">{title}</h2>
+        {onTest && (
+          <Button variant="ghost" size="sm" onClick={onTest} disabled={testing}>
+            {testing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />} Test connection
+          </Button>
+        )}
+      </div>
+      {children}
+      {check && (
+        <p className={`mt-3 rounded-xl p-2.5 text-xs ${check.ok ? 'bg-green/10 text-green' : 'bg-red-50 text-red-700'}`}>
+          Last test {new Date(check.at).toLocaleString()}: {check.detail}
+        </p>
+      )}
+    </Card>
+  )
+}
+
+export default function IntegrationsAdmin() {
+  const qc = useQueryClient()
+  const { data, isLoading, error, refetch } = useQuery<IntegrationStatus>({
+    queryKey: ['integrations'], queryFn: getIntegrationStatus, enabled: isApiConfigured,
+  })
+  const [testing, setTesting] = useState<string | null>(null)
+  const [confirmLive, setConfirmLive] = useState(false)
+  const [confirmSandbox, setConfirmSandbox] = useState(false)
+  const [switching, setSwitching] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [err, setErr] = useState<string | null>(null)
+
+  if (!isApiConfigured) return <ErrorBox>Worker API is not configured — set VITE_API_BASE_URL.</ErrorBox>
+  if (isLoading) return <Loading />
+  if (error || !data) return <ErrorBox>{(error as Error)?.message ?? 'Failed to load integration status.'}</ErrorBox>
+
+  const runTest = async (id: 'supabase' | 'bachs' | 'cloudinary' | 'email') => {
+    setTesting(id); setErr(null)
+    try { await testIntegration(id); await qc.invalidateQueries({ queryKey: ['integrations'] }) }
+    catch (e) { setErr((e as Error).message) } finally { setTesting(null) }
+  }
+
+  const switchEnv = async (target: 'sandbox' | 'live') => {
+    setSwitching(true); setErr(null)
+    try {
+      await setBachsEnvironment(target)
+      setNotice(`Bachs environment switched to ${target.toUpperCase()}.`)
+      await refetch()
+    } catch (e) { setErr((e as Error).message) } finally { setSwitching(false); setConfirmLive(false); setConfirmSandbox(false) }
+  }
+
+  const b = data.bachs
+  return (
+    <div>
+      <PageTitle title="Integrations" sub="External service configuration and health — secrets are never displayed." />
+      <Notice msg={notice} />{err && <ErrorBox>{err}</ErrorBox>}
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <IntegrationCard title="Supabase" onTest={() => runTest('supabase')} testing={testing === 'supabase'} check={data.lastChecks?.supabase}>
+          <Row label="Project URL" value={data.supabase.url ?? '—'} ok={Boolean(data.supabase.url)} />
+          <Row label="Service-role key (Worker)" value={data.supabase.serviceRoleKey} ok={data.supabase.serviceRoleKey === 'configured'} />
+          <Row label="Frontend anon key" value={isSupabaseConfigured ? 'configured' : 'missing'} ok={isSupabaseConfigured} />
+          <Row label="RLS" value="Policy-enforced — see migration 0002" ok={null} />
+        </IntegrationCard>
+
+        <IntegrationCard title="Bachs Payments" onTest={() => runTest('bachs')} testing={testing === 'bachs'} check={data.lastChecks?.bachs}>
+          <Row label="Environment" value={<span className={b.environment === 'live' ? 'font-bold text-red-600' : 'font-bold text-green'}>{b.environment.toUpperCase()}</span>} ok={b.environment === 'sandbox'} />
+          <Row label={`API key (${b.environment})`} value={b.apiKey} ok={b.apiKey === 'configured'} />
+          <Row label="Webhook secret" value={b.webhookSecret} ok={b.webhookSecret === 'configured'} />
+          <Row label="Base URL" value={b.baseUrl ?? '—'} ok={Boolean(b.baseUrl)} />
+          <Row label="Live credentials" value={b.liveCredentials} ok={b.liveCredentials === 'configured'} />
+          <Row label="Webhook endpoint" value={WEBHOOK_URL ?? 'deploy Worker first'} ok={Boolean(WEBHOOK_URL)} />
+          <Row label="Last webhook" value={b.lastWebhook ? `${b.lastWebhook.type} · ${new Date(b.lastWebhook.receivedAt).toLocaleString()}` : 'none received'} ok={null} />
+          <Row label="Last successful payment" value={b.lastPayment ? `${b.lastPayment.reference} · ${(b.lastPayment.amountCents / 100).toFixed(2)} ${b.lastPayment.currency}` : 'none'} ok={b.lastPayment ? true : null} />
+          <Row label="Last failed payment" value={b.lastFailedPayment ? `${b.lastFailedPayment.reference} · ${new Date(b.lastFailedPayment.updatedAt).toLocaleString()}` : 'none'} ok={null} />
+          <p className="mt-3 text-xs text-ink/50">
+            Register this webhook in the Bachs dashboard: <code className="rounded bg-beige px-1">{WEBHOOK_URL ?? 'https://<worker>/webhooks/bachs'}</code>
+          </p>
+          <div className="mt-3 flex gap-2">
+            {b.environment === 'sandbox'
+              ? <Button variant="ghost" size="sm" onClick={() => setConfirmLive(true)}>Switch to LIVE…</Button>
+              : <Button variant="ghost" size="sm" onClick={() => setConfirmSandbox(true)}>Back to SANDBOX</Button>}
+          </div>
+        </IntegrationCard>
+
+        <IntegrationCard title="Cloudinary" onTest={() => runTest('cloudinary')} testing={testing === 'cloudinary'} check={data.lastChecks?.cloudinary}>
+          <Row label="Cloud name" value={data.cloudinary.cloudName ?? '—'} ok={Boolean(data.cloudinary.cloudName)} />
+          <Row label="API key" value={data.cloudinary.apiKey} ok={data.cloudinary.apiKey === 'configured'} />
+          <Row label="API secret" value={data.cloudinary.apiSecret} ok={data.cloudinary.apiSecret === 'configured'} />
+          <p className="mt-3 text-xs text-ink/50">Public animal images use worker-signed uploads; veterinary documents use authenticated (private) delivery with expiring signed URLs.</p>
+        </IntegrationCard>
+
+        <IntegrationCard title="Cloudflare Worker" check={undefined}>
+          <Row label="Reachable" value="yes" ok={data.worker.ok} />
+          <Row label="Environment" value={data.worker.environment ?? '—'} ok={null} />
+          <Row label="Allowed origins" value={data.worker.frontendOrigin ?? '—'} ok={null} />
+        </IntegrationCard>
+
+        <IntegrationCard title="Email" onTest={() => runTest('email')} testing={testing === 'email'} check={data.lastChecks?.email}>
+          <Row label="Provider" value={data.email.configured ? 'configured' : 'none'} ok={data.email.configured ? true : null} />
+          <p className="mt-3 text-xs text-ink/50">{data.email.note}</p>
+        </IntegrationCard>
+      </div>
+
+      <ConfirmDialog
+        open={confirmLive}
+        title="Switch Bachs to LIVE?"
+        body={<span className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />Live payments charge real customer money. This requires BACHS_LIVE_* secrets to be configured and passes a live credential test before switching.</span>}
+        confirmLabel="Switch to LIVE" danger busy={switching}
+        onConfirm={() => switchEnv('live')} onCancel={() => setConfirmLive(false)}
+      />
+      <ConfirmDialog
+        open={confirmSandbox}
+        title="Switch Bachs back to SANDBOX?"
+        body="Sandbox mode stops live charging. Existing live transactions remain recorded."
+        confirmLabel="Switch to SANDBOX" busy={switching}
+        onConfirm={() => switchEnv('sandbox')} onCancel={() => setConfirmSandbox(false)}
+      />
+    </div>
+  )
+}

@@ -1,0 +1,149 @@
+// Integration management — superAdmin-only inspection, safe connection tests
+// and the guarded Bachs sandbox→live switch. No secret value is ever returned.
+
+import { ApiError } from './jwt.js'
+import { dbGet, dbList, dbRpc, dbInsert, now } from './db.js'
+import { audit, requireRole } from './handlers.js'
+import { str } from './validate.js'
+
+const b = (v) => (v ? 'configured' : 'missing')
+
+/** Resolve the effective Bachs credentials for a request. The admin-selected
+ * environment lives in business_settings/bachsEnvironment; live mode uses the
+ * separate BACHS_LIVE_* secrets so sandbox keys are never reused. */
+export async function withBachsEnv(env) {
+  const row = await dbGet(env, 'business_settings', 'bachsEnvironment', 'data').catch(() => null)
+  const mode = row?.data?.value === 'live' ? 'live' : 'sandbox'
+  if (mode === 'live' && env.BACHS_LIVE_API_KEY) {
+    return {
+      ...env,
+      BACHS_RESOLVED: {
+        apiKey: env.BACHS_LIVE_API_KEY,
+        baseUrl: env.BACHS_LIVE_BASE_URL || 'https://api.bachs.io',
+        webhookSecrets: [env.BACHS_LIVE_WEBHOOK_SECRET, env.BACHS_WEBHOOK_SECRET].filter(Boolean),
+        environment: 'live',
+      },
+    }
+  }
+  return {
+    ...env,
+    BACHS_RESOLVED: {
+      apiKey: env.BACHS_API_KEY,
+      baseUrl: env.BACHS_BASE_URL || 'https://sandbox-api.bachs.io',
+      webhookSecrets: [env.BACHS_WEBHOOK_SECRET].filter(Boolean),
+      environment: 'sandbox',
+    },
+  }
+}
+
+const redactedBase = (u) => { try { return new URL(u).origin } catch { return null } }
+
+// ------------------------------------------------------- status aggregation
+export async function getIntegrationStatus(env, auth) {
+  requireRole(auth, ['superAdmin'])
+  const wenv = await withBachsEnv(env)
+  const r = wenv.BACHS_RESOLVED
+  const [lastWebhook, lastTx, checks] = await Promise.all([
+    dbList(env, 'webhook_events', 'order=receivedAt.desc&limit=1').catch(() => []),
+    dbList(env, 'transactions', 'status=eq.paid&order=updatedAt.desc&limit=1', 'reference,updatedAt,amountCents,currency').catch(() => []),
+    dbGet(env, 'business_settings', 'integrationChecks', 'data').catch(() => null),
+  ])
+  const lastFailedTx = (await dbList(env, 'transactions', 'status=eq.failed&order=updatedAt.desc&limit=1', 'reference,updatedAt').catch(() => []))[0]
+  const lw = lastWebhook[0]
+  return {
+    worker: { ok: true, environment: env.ENVIRONMENT ?? null, frontendOrigin: env.FRONTEND_ORIGIN ?? null },
+    supabase: {
+      url: env.SUPABASE_URL ?? null,
+      anonKeyHint: 'set in frontend VITE_SUPABASE_ANON_KEY',
+      serviceRoleKey: b(env.SUPABASE_SERVICE_ROLE_KEY),
+    },
+    bachs: {
+      environment: r.environment,
+      apiKey: r.apiKey ? 'configured' : 'missing',
+      webhookSecret: r.webhookSecrets.length ? 'configured' : 'missing',
+      baseUrl: redactedBase(r.baseUrl),
+      liveCredentials: env.BACHS_LIVE_API_KEY ? 'configured' : 'missing',
+      lastWebhook: lw ? { id: lw.id, type: lw.type, receivedAt: lw.receivedAt, status: lw.status } : null,
+      lastPayment: lastTx[0] ?? null,
+      lastFailedPayment: lastFailedTx ?? null,
+    },
+    cloudinary: {
+      cloudName: env.CLOUDINARY_CLOUD_NAME ?? null,
+      apiKey: b(env.CLOUDINARY_API_KEY),
+      apiSecret: b(env.CLOUDINARY_API_SECRET),
+    },
+    email: { configured: false, note: 'No transactional email provider is currently integrated.' },
+    lastChecks: checks?.data ?? {},
+  }
+}
+
+// --------------------------------------------------------- connection tests
+async function recordCheck(env, id, result) {
+  const existing = await dbGet(env, 'business_settings', 'integrationChecks', 'data').catch(() => null)
+  const data = { ...(existing?.data ?? {}), [id]: { ...result, at: now() } }
+  await dbInsert(env, 'business_settings', [{ id: 'integrationChecks', data, isPublic: false }], { upsert: true })
+}
+
+export async function testIntegration(env, auth, body) {
+  requireRole(auth, ['superAdmin'])
+  const id = str(body?.id, 'id')
+  let result
+  try {
+    if (id === 'supabase') {
+      // Service-role round-trip proves URL + key; anon-context RLS must be
+      // verified separately via dashboard/tests — reported honestly.
+      await dbList(env, 'business_settings', 'limit=1', 'id')
+      result = { ok: true, detail: 'Service-role query succeeded. RLS enforcement is policy-level (see migration 0002) — verify with an anon-key test.' }
+    } else if (id === 'bachs') {
+      const wenv = await withBachsEnv(env)
+      const r = wenv.BACHS_RESOLVED
+      if (!r.apiKey) throw new ApiError(400, `${r.environment} API key is not configured.`)
+      // Non-transactional probe: fetching a non-existent session — 404 means
+      // auth+base URL are good; 401/403 means bad credentials. Never charges.
+      const res = await fetch(`${r.baseUrl}/v1/checkout-sessions/connection-test-nonexistent`, {
+        headers: { Authorization: `Bearer ${r.apiKey}`, Accept: 'application/json' },
+      })
+      if (res.status === 401 || res.status === 403) throw new ApiError(502, `Authentication failed (${res.status}) — check the ${r.environment} API key.`)
+      result = { ok: res.status === 404 || res.ok, detail: `Gateway responded ${res.status} on ${r.environment} (${redactedBase(r.baseUrl)}). No charge created.` }
+    } else if (id === 'cloudinary') {
+      if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
+        throw new ApiError(400, 'Cloudinary credentials are not fully configured.')
+      }
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/usage`, {
+        headers: { Authorization: `Basic ${btoa(`${env.CLOUDINARY_API_KEY}:${env.CLOUDINARY_API_SECRET}`)}` },
+      })
+      if (!res.ok) throw new ApiError(502, `Cloudinary responded ${res.status} — check credentials.`)
+      result = { ok: true, detail: `Usage API reachable for cloud "${env.CLOUDINARY_CLOUD_NAME}".` }
+    } else if (id === 'email') {
+      result = { ok: false, detail: 'No email provider configured — nothing to test.' }
+    } else {
+      throw new ApiError(400, 'Unknown integration.')
+    }
+  } catch (e) {
+    result = { ok: false, detail: e.message }
+  }
+  await recordCheck(env, id, result)
+  await audit(env, auth.uid, 'integration.test', 'business_settings', id, { ok: result.ok })
+  return result
+}
+
+// ------------------------------------------------- Bachs environment switch
+export async function setBachsEnvironment(env, auth, body) {
+  requireRole(auth, ['superAdmin'])
+  const target = str(body?.environment, 'environment')
+  if (target !== 'sandbox' && target !== 'live') throw new ApiError(400, 'environment must be sandbox or live.')
+  if (body?.confirm !== `SWITCH_TO_${target.toUpperCase()}`) {
+    throw new ApiError(400, `Confirmation required: send confirm = "SWITCH_TO_${target.toUpperCase()}".`)
+  }
+  if (target === 'live') {
+    if (!env.BACHS_LIVE_API_KEY) throw new ApiError(400, 'BACHS_LIVE_API_KEY is not configured — set the live secret first.')
+    // Prove live credentials before allowing the switch.
+    const res = await fetch(`${(env.BACHS_LIVE_BASE_URL || 'https://api.bachs.io').replace(/\/$/, '')}/v1/checkout-sessions/connection-test-nonexistent`, {
+      headers: { Authorization: `Bearer ${env.BACHS_LIVE_API_KEY}`, Accept: 'application/json' },
+    })
+    if (res.status === 401 || res.status === 403) throw new ApiError(502, 'Live credential test failed — check BACHS_LIVE_API_KEY.')
+  }
+  await dbInsert(env, 'business_settings', [{ id: 'bachsEnvironment', data: { value: target }, isPublic: true }], { upsert: true })
+  await audit(env, auth.uid, 'bachs.environment', 'business_settings', 'bachsEnvironment', { environment: target })
+  return { environment: target }
+}

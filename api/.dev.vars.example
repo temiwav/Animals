@@ -1,0 +1,19 @@
+# api/.dev.vars — local `wrangler dev` secrets (GITIGNORED — never commit).
+# Copy this file to api/.dev.vars and fill values. Production uses
+# `wrangler secret put <NAME>` — see docs/ENVIRONMENT_VARIABLES.md.
+
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=
+FRONTEND_ORIGIN=http://localhost:5173
+
+# Bachs — sandbox first. Live uses separate BACHS_LIVE_* secrets.
+BACHS_API_KEY=
+BACHS_WEBHOOK_SECRET=
+BACHS_BASE_URL=https://sandbox-api.bachs.io
+# BACHS_LIVE_API_KEY=
+# BACHS_LIVE_WEBHOOK_SECRET=
+# BACHS_LIVE_BASE_URL=https://api.bachs.io
+
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
