@@ -20,8 +20,8 @@ administration backend manages inventory, medical verification, orders, payments
 | Backend    | **Firebase** — project `animal-global`                        |
 | Database   | Supabase Postgres (document model, see `docs/FIRESTORE_SCHEMA.md`) |
 | Auth       | Supabase Authentication (custom claims for staff roles)       |
-| Storage    | Cloud Storage for Firebase (rules in `storage.rules`)         |
-| Functions  | Cloud Functions for Firebase v2 (`functions/`, TypeScript)    |
+| Storage    | Cloudinary (worker-signed uploads; private medical assets)    |
+| Edge API   | Cloudflare Worker `pawmart-api` (cron reservation expiry)     |
 | Security   | `firestore.rules` + `storage.rules` + custom claims           |
 | Payments   | Bachs gateway + configurable Payment on Delivery (Phase 5)    |
 | Maps       | Google Maps Platform (Phase 4)                                |
@@ -42,7 +42,7 @@ storage.rules      Storage security rules
 firestore.indexes.json  Composite indexes
 scripts/           seed-firestore.mjs (DEMO-* data, admin SDK)
 supabase/          REMOVED — Supabase discontinued (see CHANGELOG)
-docs/              Firebase setup, schema, security, functions, storage
+docs/              MIGRATION.md (Firebase→Supabase inventory + rollback)
 ```
 
 ## Quick start
