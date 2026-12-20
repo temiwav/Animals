@@ -65,10 +65,18 @@ export async function ensureUserProfile(
 ): Promise<UserProfile> {
   const { data } = await db().from('profiles').select('*').eq('id', user.id).maybeSingle()
   if (data) {
-    const verified = Boolean(user.email_confirmed_at)
-    if (verified && !data.emailVerified) {
-      // emailVerified is privileged — staff path; client can't set it. Flag it
-      // on the auth record instead: profiles row stays accurate next login.
+    // Trigger-created rows may lack names (they live in user_metadata) —
+    // backfill the customer-editable fields once on first real session.
+    const [firstName = '', ...rest] =
+      ((user.user_metadata?.display_name as string) ?? '').split(' ').filter(Boolean)
+    const want = { firstName: names?.firstName ?? firstName, lastName: names?.lastName ?? rest.join(' ') }
+    const patch: Record<string, string> = {}
+    if (!data.firstName && want.firstName) patch.firstName = want.firstName
+    if (!data.lastName && want.lastName) patch.lastName = want.lastName
+    if (!data.displayName && (want.firstName || want.lastName)) patch.displayName = `${want.firstName} ${want.lastName}`.trim()
+    if (Object.keys(patch).length) {
+      await db().from('profiles').update(patch).eq('id', user.id)
+      Object.assign(data, patch)
     }
     return toProfile(user.id, data)
   }

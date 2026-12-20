@@ -163,7 +163,12 @@ export function Register() {
     setBusy(true); setError(null)
     try {
       const cred = await registerWithEmail(f.email.trim(), f.password, `${f.firstName} ${f.lastName}`.trim())
-      if (cred.user) await ensureUserProfile(cred.user, { firstName: f.firstName.trim(), lastName: f.lastName.trim() })
+      // With email confirmation ON there is no session yet — the DB trigger
+      // created the profile server-side; the client insert would fail RLS.
+      // ensureUserProfile is only safe when a session exists (auto-confirm).
+      if (cred.user && cred.session) {
+        await ensureUserProfile(cred.user, { firstName: f.firstName.trim(), lastName: f.lastName.trim() })
+      }
       navigate('/verify-email', { replace: true })
     } catch (err) {
       setError(err instanceof AuthError ? err.message : 'Registration failed. Please try again.')

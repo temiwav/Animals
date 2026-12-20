@@ -44,4 +44,8 @@ for (const role of roles) {
   })
   if (!res.ok) { console.error('Failed:', await res.text()); process.exit(1) }
 }
+await rest('audit_logs', {
+  method: 'POST',
+  body: JSON.stringify({ id: crypto.randomUUID().replace(/-/g, '').slice(0, 20), uid, action: 'grant_staff_roles', collection: 'staff_roles', docId: uid, meta: { roles, via: 'grant-admin-supabase.mjs' }, at: new Date().toISOString() }),
+}).catch(() => {})
 console.log(`Granted [${roles.join(', ')}] to ${target} (${uid}). They must sign out/in or refresh the page to pick up roles.`)
