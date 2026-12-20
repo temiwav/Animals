@@ -1,0 +1,42 @@
+export type Category = 'dog' | 'cat'
+export type Gender = 'male' | 'female'
+export type SizeClass = 'small' | 'medium' | 'large' | 'giant'
+export type AnimalStatus = 'available' | 'reserved' | 'sold'
+
+export interface Breed {
+  id: string
+  slug: string
+  name: string
+  category: Category
+  image: string
+  origin: string
+  sizeClass: SizeClass
+  temperament: string[]
+}
+
+/** Phase-1 demonstration animal record — replaced by Supabase data in Phase 2. */
+export interface Animal {
+  id: string // human-readable animal code, e.g. PM-D-0001
+  name: string
+  category: Category
+  breedSlug: string
+  breedName: string
+  ageMonths: number
+  gender: Gender
+  weightKg: number
+  colour: string
+  sizeClass: SizeClass
+  price: number
+  originalPrice?: number
+  status: AnimalStatus
+  location: string
+  images: string[]
+  description: string
+  healthSummary: string
+  vetVerified: boolean
+  microchipped: boolean
+  vaccinated: boolean
+  featured?: boolean
+  bestseller?: boolean
+  listedAt: string
+}

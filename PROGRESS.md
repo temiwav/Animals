@@ -3,7 +3,7 @@
 | Phase | Scope | Status | Report |
 | --- | --- | --- | --- |
 | 0 | Audit, branding, interface spec, architecture, docs | ✅ Complete | docs/ROADMAP.md + this file |
-| 1 | Frontend foundation (Frisk-style UI) | ⏳ Pending approval | — |
+| 1 | Frontend foundation (Frisk-style UI) | ✅ Complete | Customer storefront, demo data, local cart/wishlist |
 | 2 | Supabase backend, DB, storage, RLS | ⬜ | — |
 | 3 | Auth & customer accounts | ⬜ | — |
 | 4 | Catalogue, cart, checkout | ⬜ | — |
