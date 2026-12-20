@@ -2,6 +2,7 @@ import { collection, getDocs, query, where, orderBy, doc, getDoc } from 'firebas
 import { db } from '@/lib/firebase/firestore'
 
 export interface OrderItem {
+  animalId?: string
   animalCode: string
   name: string
   finalPriceCents: number

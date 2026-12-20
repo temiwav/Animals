@@ -90,6 +90,8 @@ export const listMedicalRecords = (animalId: string) =>
   list(`animals/${animalId}/medicalRecords`, [orderBy('examinedAt', 'desc')])
 export const saveMedicalRecord = (animalId: string, recordId: string, data: Record<string, unknown>) =>
   setDoc(doc(db!, 'animals', animalId, 'medicalRecords', recordId), { ...data, updatedAt: serverTimestamp() }, { merge: true })
+export const listMedicalDocuments = (animalId: string, recordId: string) =>
+  list(`animals/${animalId}/medicalRecords/${recordId}/documents`, [orderBy('uploadedAt', 'desc')], 50)
 
 // ------------------------------------------------------------- customers
 export const listCustomers = () => list('users', [orderBy('createdAt', 'desc')], 300)

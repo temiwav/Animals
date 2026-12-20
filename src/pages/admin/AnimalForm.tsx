@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Star, Trash2, ImageIcon, ArrowUp, ArrowDown, Upload } from 'lucide-react'
 import { getAnimal, saveAnimal, createAnimal, listAdminBreeds, listAnimalImages, saveAnimalImage, deleteAnimalImage } from '@/services/admin'
-import { uploadImage, uploadConfigured, validateImageFile, inventoryFor } from '@/services/images'
+import { uploadImage, validateImageFile, inventoryFor } from '@/services/images'
 import { Button, Field, Input, Select } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { PageTitle, Card, Loading, ErrorBox, Notice } from './shared'
@@ -272,14 +272,13 @@ function ImageManager({ animalId, animalType, breedId, breeds, animalCode }: { a
         <h2 className="font-semibold">Images ({sorted.length})</h2>
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setPickOpen(!pickOpen)}><ImageIcon className="h-4 w-4" /> Library</Button>
-          <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={busy || !uploadConfigured}
-            title={uploadConfigured ? 'Upload to Cloudinary' : 'Uploads need VITE_CLOUDINARY_* — use the library meanwhile'}>
+          <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}
+            title="Signed upload via the backend (requires deployed Worker + Cloudinary secrets)">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload
           </Button>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
       </div>
-      {!uploadConfigured && <p className="mb-3 text-xs text-ink/50">Cloudinary upload not configured (set <code>VITE_CLOUDINARY_CLOUD_NAME</code> + <code>VITE_CLOUDINARY_UPLOAD_PRESET</code>). You can associate any image from the licensed project library.</p>}
       {err && <ErrorBox>{err}</ErrorBox>}
 
       {pickOpen && (

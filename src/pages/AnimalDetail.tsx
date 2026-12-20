@@ -154,7 +154,7 @@ export default function AnimalDetail() {
             </div>
           ))}
         </div>
-        <p className="mt-4 text-xs text-ink/50">Full documents are shared securely with adopters. Demonstration data — real documents are delivered via private storage in Phase 2+.</p>
+        <p className="mt-4 text-xs text-ink/50">Verified veterinary documents are shared securely with adopters via signed, time-limited links after purchase. Demonstration data is never presented as genuine certification.</p>
       </div>
 
       {/* Related */}

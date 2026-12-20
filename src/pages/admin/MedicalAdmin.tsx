@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus, CheckCircle2, XCircle } from 'lucide-react'
-import { listAdminAnimals, listMedicalRecords, saveMedicalRecord } from '@/services/admin'
+import { Plus, CheckCircle2, XCircle, FileText, Upload, ExternalLink, Eye, EyeOff } from 'lucide-react'
+import { listAdminAnimals, listMedicalRecords, listMedicalDocuments, saveMedicalRecord } from '@/services/admin'
 import { callApi, ApiError } from '@/services/api'
+import { uploadMedicalDocument } from '@/services/images'
 import { useAuth } from '@/contexts/AuthContext'
 import { Button, Field, Input, Select, Badge } from '@/components/ui'
 import { PageTitle, Table, Th, Td, Loading, ErrorBox, Empty, Notice } from './shared'
@@ -28,6 +29,7 @@ export default function MedicalAdmin() {
   const [notice, setNotice] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [docsFor, setDocsFor] = useState<string | null>(null) // recordId with open docs panel
 
   const { data: animals } = useQuery({
     queryKey: ['admin-animals-med'], queryFn: () => listAdminAnimals([]),
@@ -77,7 +79,7 @@ export default function MedicalAdmin() {
       {!animalId ? <Empty>Select an animal to view its medical records.</Empty>
         : isLoading ? <Loading /> : !records?.length ? <Empty>No medical records — nothing is presented as verified.</Empty> : (
           <Table>
-            <thead><tr><Th>Type</Th><Th>Examined</Th><Th>Provider / vet</Th><Th>Findings</Th><Th>Status</Th><Th /></tr></thead>
+            <thead><tr><Th>Type</Th><Th>Examined</Th><Th>Provider / vet</Th><Th>Findings</Th><Th>Status</Th><Th>Docs</Th><Th /></tr></thead>
             <tbody>{records.map((r) => (
               <tr key={r.id}>
                 <Td className="capitalize">{String(r.recordType ?? '').replace(/_/g, ' ')}</Td>
@@ -86,6 +88,8 @@ export default function MedicalAdmin() {
                 <Td className="max-w-xs truncate">{r.findings ?? r.diagnosis ?? '—'}</Td>
                 <Td><Badge tone={STATUS_TONE[r.status] ?? 'outline'}>{String(r.status ?? 'pending').replace(/_/g, ' ')}</Badge>
                   {r.verifiedAt?.toDate && <p className="mt-0.5 text-[10px] text-ink/45">{r.verifiedAt.toDate().toLocaleDateString()}</p>}</Td>
+                <Td><Button size="sm" variant="outline" onClick={() => setDocsFor(docsFor === r.id ? null : r.id)} title="Private documents">
+                  <FileText className="h-4 w-4" /></Button></Td>
                 <Td>{canVerify && r.status !== 'verified' && (
                   <div className="flex gap-1.5">
                     <Button size="sm" variant="outline" disabled={busyId === r.id} onClick={() => verify(r.id, true)} title="Verify"><CheckCircle2 className="h-4 w-4 text-green" /></Button>
@@ -96,6 +100,11 @@ export default function MedicalAdmin() {
             ))}</tbody>
           </Table>
         )}
+
+      {docsFor && animalId && (
+        <DocsPanel animalId={animalId} recordId={docsFor} canVerify={canVerify}
+          onError={setErr} onDone={() => qc.invalidateQueries({ queryKey: ['med-docs', animalId, docsFor] })} />
+      )}
 
       {editing && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -120,6 +129,96 @@ export default function MedicalAdmin() {
               <Button variant="outline" size="sm" onClick={() => setEditing(null)}>Cancel</Button>
               <Button size="sm" onClick={create}>Create record</Button>
             </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ------------------------- private documents (Cloudinary authenticated type)
+// Uploads go through signed Worker calls; files are NEVER public URLs. Staff
+// verify a document before any purchaser can see it; a 10-minute signed URL is
+// issued on demand by generateMedicalDocumentAccess.
+function DocsPanel({ animalId, recordId, canVerify, onError, onDone }: {
+  animalId: string; recordId: string; canVerify: boolean
+  onError: (m: string | null) => void; onDone: () => void
+}) {
+  const qc = useQueryClient()
+  const [busy, setBusy] = useState<string | null>(null)
+  const [shareDoc, setShareDoc] = useState<Record<string, unknown> | null>(null)
+  const key = ['med-docs', animalId, recordId]
+  const { data: docs } = useQuery({ queryKey: key, queryFn: () => listMedicalDocuments(animalId, recordId) })
+
+  const upload = async (file?: File | null) => {
+    if (!file) return
+    setBusy('upload'); onError(null)
+    try {
+      const up = await uploadMedicalDocument(file, animalId, recordId)
+      await callApi('registerMedicalDocument', { animalId, recordId, publicId: up.publicId, filename: file.name, bytes: up.bytes, format: up.format })
+      qc.invalidateQueries({ queryKey: key }); onDone()
+    } catch (e) { onError((e as Error).message) } finally { setBusy(null) }
+  }
+
+  const verifyDoc = async (d: Record<string, unknown>, approve: boolean, customerVisible = false) => {
+    setBusy(String(d.id)); onError(null)
+    try {
+      await callApi('verifyMedicalRecord', { animalId, recordId, documentId: d.id, approve, customerVisible })
+      qc.invalidateQueries({ queryKey: key })
+    } catch (e) { onError((e as Error).message) } finally { setBusy(null) }
+  }
+
+  const open = async (d: Record<string, unknown>) => {
+    setBusy(String(d.id)); onError(null)
+    try {
+      const { url } = await callApi<Record<string, unknown>, { url: string }>('generateMedicalDocumentAccess', { animalId, recordId, documentId: d.id })
+      window.open(url, '_blank', 'noopener')
+    } catch (e) { onError((e as Error).message) } finally { setBusy(null) }
+  }
+
+  return (
+    <div className="mt-4 rounded-2xl border border-ink/10 bg-white p-5">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="font-display font-semibold">Private documents — {recordId}</h3>
+        <label className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink/10 px-3 py-1.5 text-xs font-medium hover:bg-beige/50 ${busy === 'upload' ? 'opacity-50' : ''}`}>
+          <Upload className="h-3.5 w-3.5" /> Upload private document
+          <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" disabled={busy === 'upload'} onChange={(e) => upload(e.target.files?.[0])} />
+        </label>
+      </div>
+      <p className="mb-3 text-[11px] text-ink/45">
+        Stored as Cloudinary <code>authenticated</code> assets — no public URL. Purchasers see a document only after
+        verification <i>and</i> customer-visibility is enabled by staff.
+      </p>
+      {!docs?.length ? <Empty>No documents uploaded for this record.</Empty> : (
+        <div className="space-y-2">
+          {docs.map((d) => (
+            <div key={String(d.id)} className="flex flex-wrap items-center gap-3 rounded-xl border border-ink/10 px-3 py-2 text-sm">
+              <FileText className="h-4 w-4 text-ink/40" />
+              <span className="font-medium">{String(d.filename ?? d.publicId ?? d.id)}</span>
+              <Badge tone={STATUS_TONE[String(d.status)] ?? 'outline'}>{String(d.status ?? 'pending_review').replace(/_/g, ' ')}</Badge>
+              {d.customerVisible === true && <Badge tone="green">customer-visible</Badge>}
+              <span className="ml-auto flex gap-1.5">
+                <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => open(d)} title="Open via signed URL"><ExternalLink className="h-4 w-4" /></Button>
+                {canVerify && d.status !== 'verified' && <>
+                  <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => verifyDoc(d, true)} title="Verify"><CheckCircle2 className="h-4 w-4 text-green" /></Button>
+                  <Button size="sm" variant="outline" disabled={busy === d.id} onClick={() => verifyDoc(d, false)} title="Reject"><XCircle className="h-4 w-4 text-red-600" /></Button>
+                </>}
+                {canVerify && d.status === 'verified' && (
+                  <Button size="sm" variant="outline" disabled={busy === d.id} title="Toggle purchaser visibility"
+                    onClick={() => d.customerVisible === true ? setShareDoc(d) : verifyDoc(d, true, true)}>
+                    {d.customerVisible === true ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </Button>)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {shareDoc && (
+        <div className="mt-3 flex items-center justify-between rounded-xl bg-orange/10 px-4 py-3 text-sm">
+          <span>Hide this document from the purchaser?</span>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setShareDoc(null)}>Cancel</Button>
+            <Button size="sm" onClick={async () => { await verifyDoc(shareDoc, true, false); setShareDoc(null) }}>Hide</Button>
           </div>
         </div>
       )}

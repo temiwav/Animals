@@ -264,10 +264,15 @@ export async function verifyMedicalRecord(env, auth, body) {
   const recordId = str(body?.recordId, 'recordId')
   const approve = body?.approve === true
   const reason = str(body?.reason, 'reason', { required: false })
-  const path = `animals/${animalId}/medicalRecords/${recordId}`
+  const documentId = str(body?.documentId, 'documentId', { required: false, max: 80 })
+  const path = documentId
+    ? `animals/${animalId}/medicalRecords/${recordId}/documents/${documentId}`
+    : `animals/${animalId}/medicalRecords/${recordId}`
   const fields = approve
     ? { status: 'verified', verifiedBy: auth.uid, verifiedAt: new Date() }
     : { status: 'rejected', verifiedBy: auth.uid, verifiedAt: new Date(), rejectionReason: reason ?? null }
+  // customerVisible only ever applies to verified documents — never records.
+  if (documentId && approve) fields.customerVisible = body?.customerVisible === true
   const token = await serviceAccountToken(env)
   const mask = Object.keys(fields).map((k) => `updateMask.fieldPaths=${k}`).join('&')
   await fetch(`https://firestore.googleapis.com/v1/${docName(env, path)}?${mask}`, {
@@ -277,18 +282,6 @@ export async function verifyMedicalRecord(env, auth, body) {
   })
   await audit(env, auth.uid, approve ? 'verify_medical' : 'reject_medical', 'medicalRecords', recordId, { animalId })
   return { ok: true }
-}
-
-// ------------------------------------------- generateMedicalDocumentAccess
-export async function generateMedicalDocumentAccess(env, auth, body) {
-  const animalId = str(body?.animalId, 'animalId')
-  requireRole(auth, ['superAdmin', 'storeManager', 'veterinarian'])
-  // Private medical documents require object storage; Firebase Storage is not
-  // provisioned, so the endpoint reports honestly instead of faking access.
-  if (!env.MEDICAL_DOCS_BUCKET) {
-    throw new ApiError(503, 'Private medical document storage is not configured yet.')
-  }
-  throw new ApiError(503, 'Medical document access is not available in this deployment.')
 }
 
 // ------------------------------------------------------------ assignStaffRole

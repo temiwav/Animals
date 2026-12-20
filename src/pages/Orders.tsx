@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Package, Loader2, ChevronDown, ChevronUp, CreditCard } from 'lucide-react'
+import { Package, Loader2, ChevronDown, ChevronUp, CreditCard, FileText, ExternalLink } from 'lucide-react'
 import { Badge, Button } from '@/components/ui'
 import { useAuth } from '@/contexts/AuthContext'
 import { listMyOrders, getMyOrder, type OrderSummary } from '@/services/orderHistory'
 import { paymentService } from '@/services/payments'
+import { callApi } from '@/services/api'
 import { formatPrice } from '@/lib/format'
 
 const STATUS_TONE: Record<string, 'green' | 'orange' | 'red' | 'neutral' | 'outline'> = {
@@ -74,9 +75,12 @@ function OrderCard({ order }: { order: OrderSummary }) {
             <>
               <ul className="space-y-2 text-sm">
                 {detail?.items?.map((i) => (
-                  <li key={i.animalCode} className="flex justify-between">
-                    <span>{i.name} <span className="text-ink/45">({i.animalCode})</span></span>
-                    <span className="font-medium">{formatPrice(i.finalPriceCents / 100)}</span>
+                  <li key={i.animalCode}>
+                    <div className="flex justify-between">
+                      <span>{i.name} <span className="text-ink/45">({i.animalCode})</span></span>
+                      <span className="font-medium">{formatPrice(i.finalPriceCents / 100)}</span>
+                    </div>
+                    {i.animalId && <AnimalDocs animalId={i.animalId} />}
                   </li>
                 ))}
               </ul>
@@ -91,6 +95,33 @@ function OrderCard({ order }: { order: OrderSummary }) {
         </div>
       )}
     </li>
+  )
+}
+
+/** Verified medical documents shared with the purchaser — each opens via a
+ *  short-lived signed URL issued by the backend after an entitlement check. */
+function AnimalDocs({ animalId }: { animalId: string }) {
+  const [err, setErr] = useState<string | null>(null)
+  const { data } = useQuery({
+    queryKey: ['shared-docs', animalId],
+    queryFn: () => callApi<{ animalId: string }, { documents: { recordId: string; documentId: string; filename?: string | null }[] }>('listSharedMedicalDocuments', { animalId }),
+    retry: false,
+  })
+  if (err || !data?.documents?.length) return null
+  return (
+    <div className="mt-1 flex flex-wrap gap-2">
+      {data.documents.map((d) => (
+        <button key={d.documentId} className="inline-flex items-center gap-1 rounded-lg border border-ink/10 px-2 py-1 text-xs text-ink/70 hover:bg-beige/50"
+          onClick={async () => {
+            try {
+              const { url } = await callApi<Record<string, unknown>, { url: string }>('generateMedicalDocumentAccess', { animalId, recordId: d.recordId, documentId: d.documentId })
+              window.open(url, '_blank', 'noopener')
+            } catch { setErr('unavailable') }
+          }}>
+          <FileText className="h-3 w-3" /> {d.filename ?? 'Veterinary document'} <ExternalLink className="h-3 w-3" />
+        </button>
+      ))}
+    </div>
   )
 }
 

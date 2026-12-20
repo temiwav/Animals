@@ -21,8 +21,7 @@ Two separate configuration surfaces. **Never mix them.**
 | `VITE_FIREBASE_MEASUREMENT_ID` | Analytics | Public | Optional | `G-EGF0HNQJ4Z` |
 | `VITE_API_BASE_URL` | Trusted API base | Public | Yes (orders/coupons) | Worker URL, e.g. `https://pawmart-api.<account>.workers.dev` |
 | `VITE_GOOGLE_MAPS_API_KEY` | Maps autocomplete | Public (restrict by HTTP referrer!) | Optional | Google Cloud Console → Credentials |
-| `VITE_CLOUDINARY_CLOUD_NAME` | Admin image uploads | Public | Optional | cloudinary.com console |
-| `VITE_CLOUDINARY_UPLOAD_PRESET` | Unsigned upload preset | Public (unsigned by design) | Optional | Cloudinary → Settings → Upload presets |
+| — | Cloudinary | — | — | No frontend vars: uploads are signed by the Worker (see `CLOUDINARY_*` below) |
 | `VITE_USE_FIREBASE_EMULATOR` | Emulator flag | Public | No (dev only) | `true`/`false` |
 
 Local dev: copy `.env.example` → `.env.local`. Production: same names in the
@@ -41,7 +40,9 @@ Set with `wrangler secret put <NAME>` inside `api/` — **never** in `wrangler.t
 | `FIREBASE_PRIVATE_KEY` | Signs OAuth JWTs | **Secret — highest sensitivity** | Yes | Same JSON key (`private_key`); keep `\n` escapes |
 | `FRONTEND_ORIGIN` | CORS allowlist (comma-separated) | Config | Yes | `http://localhost:5173` dev; add production domain |
 | `ENVIRONMENT` | `production`/`staging` | Config | Yes | Set in `[vars]` |
-| `MEDICAL_DOCS_BUCKET` | Private medical doc store | Config | Not yet | Disabled until private storage exists |
+| `CLOUDINARY_CLOUD_NAME` | Signed uploads + private docs | Public-ish | For image/doc uploads | cloudinary.com console → Dashboard |
+| `CLOUDINARY_API_KEY` | Upload signature verification | Config | For uploads | Cloudinary → API keys |
+| `CLOUDINARY_API_SECRET` | Signs uploads + private delivery URLs | **Secret** | For uploads | Cloudinary → API keys — `wrangler secret put` only |
 | `RESEND_API_KEY` | Transactional email | Secret | Phase 5 | resend.com dashboard |
 | `RESEND_FROM_EMAIL` | Verified sender | Config | Phase 5 | Verified Resend domain |
 | `RESEND_FROM_NAME` | Sender name | Config | Phase 5 | `PawMart` |

@@ -3,26 +3,41 @@
 ## Model
 
 `animals/{animalId}/medicalRecords/{recordId}` — one or more records per
-animal; structured sub-fields (vaccinations, examinations, medications,
-microchip) as document arrays; files under
-`animals/{id}/medicalRecords/{id}/documents/{docId}` with `storagePath` into
-`medical-docs/{animalId}/{docId}/`. Full field list: `docs/FIRESTORE_SCHEMA.md`.
+animal; structured fields (vaccinations, examinations, medications, microchip);
+files under
+`animals/{id}/medicalRecords/{recordId}/documents/{docId}` holding only
+metadata (`publicId`, `filename`, `format`, `bytes`, `status`,
+`customerVisible`). Full field list: `docs/FIRESTORE_SCHEMA.md`.
+
+## Private file storage — Cloudinary `authenticated` assets
+
+Private veterinary documents are uploaded as Cloudinary **`type=authenticated`**
+objects (no public URL) under `pawmart/medical/{animalId}/{recordId}/`.
+This works on the free tier without Firebase Blaze and without a public bucket.
+
+- Upload: staff calls `getMedicalUploadSignature` (Worker) → direct signed
+  upload → `registerMedicalDocument` records the `publicId` on the record.
+- Delivery: `generateMedicalDocumentAccess` verifies role/entitlement and
+  returns a ~10-minute signed Cloudinary URL — the only way to read a file.
+- `CLOUDINARY_API_SECRET` stays in Worker secrets; the browser never sees it.
 
 ## Lifecycle
 
-`pending → verified | rejected` via `verifyMedicalRecord` callable —
+`pending_review → verified | rejected` via `verifyMedicalRecord` —
 restricted to `veterinarian`, `superAdmin`, `storeManager`; writes
-`verifiedBy/verifiedAt/rejectionReason` + `auditLogs`. Demo seed records are
-always `pending` — never fabricated verification.
+`verifiedBy/verifiedAt/rejectionReason` + `auditLogs`. Passing `documentId`
+verifies a single supporting document instead of the record. Documents are
+additionally gated by `customerVisible` — set only by staff at verification.
+Demo seed records are always `pending` — never fabricated verification.
 
 ## Access
 
 - Public animal pages: `healthSummary` + verification badge only.
-- Verified purchasers: read `documents` where `status=verified &&
-  customerVisible` (Firestore rules check `purchaserOrderId`).
-- Files: no public URLs — `generateMedicalDocumentAccess` returns a
-  5-minute signed URL after staff-or-purchaser check (`docs/FIREBASE_STORAGE.md`).
-- Uploads: vet/admin via Storage rules (≤20MB, image/PDF).
+- Staff (vet/admin): list + verify + open documents.
+- Verified purchasers: `listSharedMedicalDocuments` (backend entitlement check —
+  an order containing the animal) then per-document signed URLs. Firestore
+  rules keep document `list` staff-only; purchasers get `get` only.
+- Uploads: ≤8 MB, JPEG/PNG/WebP (+PDF accepted by staff flow).
 
 ## Honesty rules
 

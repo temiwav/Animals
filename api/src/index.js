@@ -5,11 +5,11 @@
 import { verifyIdToken, ApiError } from './jwt.js'
 import {
   reserveAnimal, releaseReservation, expireReservations, createOrder,
-  cancelOrder, calculateDiscount, verifyMedicalRecord,
-  generateMedicalDocumentAccess, assignStaffRole,
+  cancelOrder, calculateDiscount, verifyMedicalRecord, assignStaffRole,
 } from './handlers.js'
 import { initializePayment, verifyPayment, getPaymentStatus, bachsWebhook, refundPayment } from './payments.js'
 import { adminUpdateOrderStatus, adminSaveDelivery } from './admin.js'
+import { getImageUploadSignature, getMedicalUploadSignature, generateMedicalDocumentAccess, registerMedicalDocument, listSharedMedicalDocuments } from './media.js'
 
 const ROUTES = {
   'POST /reserveAnimal': reserveAnimal,
@@ -26,6 +26,10 @@ const ROUTES = {
   'POST /refundPayment': refundPayment,
   'POST /adminUpdateOrderStatus': adminUpdateOrderStatus,
   'POST /adminSaveDelivery': adminSaveDelivery,
+  'POST /getImageUploadSignature': getImageUploadSignature,
+  'POST /getMedicalUploadSignature': getMedicalUploadSignature,
+  'POST /registerMedicalDocument': registerMedicalDocument,
+  'POST /listSharedMedicalDocuments': listSharedMedicalDocuments,
 }
 
 const ALLOWED_ORIGINS = (env) =>
