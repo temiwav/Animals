@@ -63,9 +63,19 @@ owner re-links.
 
 ## Applying migrations (owner)
 
-Supabase dashboard → **SQL Editor**, run `supabase/migrations/0001_schema.sql`,
-then `0002_rls.sql`, then `0003_functions.sql` — in order. (Or
-`supabase link && supabase db push` if the CLI is set up.)
+Supabase dashboard → **SQL Editor**, run in order: `0001_schema.sql`,
+`0002_rls.sql`, `0003_functions.sql`, `0004_grants.sql`.
+
+**Live status (verified via anon key):** tables exist → 0001 applied; plain
+`create policy` in 0002 will error on already-existing policies (harmless);
+`rpc_*` functions return PGRST202 → run **0003** and **0004** now.
+
+Verify with one query in the SQL editor:
+```sql
+select (select count(*) from pg_policies where schemaname='public') as policies,
+       (select count(*) from pg_proc where proname like 'rpc_%') as rpcs;
+-- expect policies >= 30, rpcs >= 9
+```
 
 ## Environment (Phase M)
 
