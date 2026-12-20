@@ -17,7 +17,7 @@ export function requireRole(auth, roles) {
   }
 }
 
-async function audit(env, uid, action, collection, docId, meta = {}) {
+export async function audit(env, uid, action, collection, docId, meta = {}) {
   try {
     await fetch('https://firestore.googleapis.com/v1/projects/' + env.FIREBASE_PROJECT_ID
       + '/databases/(default)/documents/auditLogs?documentId=' + rid(), {

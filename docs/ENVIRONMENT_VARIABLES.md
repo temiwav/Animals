@@ -43,8 +43,9 @@ Set with `wrangler secret put <NAME>` inside `api/` — **never** in `wrangler.t
 | `RESEND_API_KEY` | Transactional email | Secret | Phase 5 | resend.com dashboard |
 | `RESEND_FROM_EMAIL` | Verified sender | Config | Phase 5 | Verified Resend domain |
 | `RESEND_FROM_NAME` | Sender name | Config | Phase 5 | `PawMart` |
-| `BACHS_API_KEY` | Payment gateway | Secret | Phase 5 — placeholder only | Bachs merchant dashboard (not integrated) |
-| `BACHS_WEBHOOK_SECRET` | Webhook signature | Secret | Phase 5 | Bachs dashboard |
+| `BACHS_API_KEY` | Bachs payments (`sk_sandbox_…`/`sk_live_…`) | Secret | Yes for online payment | Bachs Developer portal → API keys |
+| `BACHS_WEBHOOK_SECRET` | Webhook HMAC signing secret | Secret | Yes for webhooks | Bachs Developer portal → Webhook endpoints |
+| `BACHS_BASE_URL` | `https://sandbox-api.bachs.io` or `https://api.bachs.io` | Config | Optional (defaults to sandbox) | docs.bachs.io |
 | `MAPS_SERVER_KEY` | Server geocoding | Secret | Optional | Google Cloud (IP-restricted) |
 
 ## Getting a service-account key (owner steps)

@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Package, Loader2, ChevronDown, ChevronUp } from 'lucide-react'
-import { Badge } from '@/components/ui'
+import { Package, Loader2, ChevronDown, ChevronUp, CreditCard } from 'lucide-react'
+import { Badge, Button } from '@/components/ui'
 import { useAuth } from '@/contexts/AuthContext'
 import { listMyOrders, getMyOrder, type OrderSummary } from '@/services/orderHistory'
+import { paymentService } from '@/services/payments'
 import { formatPrice } from '@/lib/format'
 
 const STATUS_TONE: Record<string, 'green' | 'orange' | 'red' | 'neutral' | 'outline'> = {
@@ -79,15 +80,45 @@ function OrderCard({ order }: { order: OrderSummary }) {
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 flex flex-wrap gap-4 text-xs text-ink/55">
+              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink/55">
                 <span>Payment: {order.paymentMethod === 'pod' ? 'Payment on Delivery' : 'Online (Bachs)'} · {order.paymentStatus ?? 'unpaid'}</span>
                 {order.podCommitmentCents != null && <span>Commitment: {formatPrice(order.podCommitmentCents / 100)}</span>}
                 {order.podBalanceCents != null && <span>Balance on delivery: {formatPrice(order.podBalanceCents / 100)}</span>}
               </div>
+              <PayButton order={order} />
             </>
           )}
         </div>
       )}
     </li>
+  )
+}
+
+/** Retry/complete payment for an unpaid order — reuses the pending Bachs session. */
+function PayButton({ order }: { order: OrderSummary }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  if (order.status !== 'pending_payment' || order.paymentStatus === 'paid' || order.paymentStatus === 'partially_paid') {
+    return null
+  }
+  const label = order.paymentMethod === 'pod' && order.podCommitmentCents != null
+    ? `Pay commitment — ${formatPrice(order.podCommitmentCents / 100)}`
+    : `Pay now — ${formatPrice((order.totalCents ?? 0) / 100)}`
+  return (
+    <div className="mt-3">
+      <Button size="sm" disabled={busy} onClick={async () => {
+        setBusy(true); setErr(null)
+        try {
+          const init = await paymentService.initialize(order.id)
+          window.location.assign(init.checkoutUrl)
+        } catch {
+          setErr('Payment service is unavailable right now — please try again shortly.')
+          setBusy(false)
+        }
+      }}>
+        {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />} {label}
+      </Button>
+      {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
+    </div>
   )
 }

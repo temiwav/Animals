@@ -127,3 +127,30 @@ All notable changes to this project will be documented in this file.
 ### Notes
 - Worker is code-complete and syntax-validated but **not yet deployed**
   (owner must run `wrangler login` + secrets + deploy — see docs/BACKEND_API.md).
+
+## Phase 5 — Bachs payment gateway integration
+
+### Added
+- `api/src/bachs.js` — Bachs REST client (checkout sessions, session retrieval,
+  refunds) + `X-Bachs-Signature-V2`/`X-Bachs-Signature` HMAC-SHA256 verifier
+  (300 s tolerance, any-`v1` rotation support), cents↔decimal conversion.
+- `api/src/payments.js` — `initializePayment` (per-order idempotent hosted
+  checkout, server-computed amount: total or POD commitment), `verifyPayment`
+  (return-URL server-side verification + atomic fulfilment), `getPaymentStatus`,
+  `bachsWebhook` (public, signature-verified, `webhookEvents` dedupe;
+  `collection.succeeded`/`checkout.completed`/`collection.failed`/`refund.paid`),
+  `refundPayment` (financeManager/superAdmin → `POST /v1/refunds`).
+- `transactions` Firestore collection (integer cents, reference, checkoutId,
+  chargeId, statuses pending→processing→successful/failed/refunded); rules
+  deployed — owner `get`, staff `list`, writes backend-only.
+- `src/services/payments.ts`, `src/pages/PaymentReturn.tsx` (`/payment/return`),
+  checkout → hosted Bachs redirect, "Pay now / retry" on Orders page.
+
+### Changed
+- `.env.example`, `docs/ENVIRONMENT_VARIABLES.md` — `BACHS_API_KEY`,
+  `BACHS_WEBHOOK_SECRET`, `BACHS_BASE_URL`.
+- `docs/BACKEND_API.md`, `PAYMENTS.md` — payment endpoint reference + status.
+
+### Notes
+- Code-complete and unit-tested; **not deployed**, no live/sandbox transaction
+  verified — requires worker deploy + Bachs sandbox keys (owner).

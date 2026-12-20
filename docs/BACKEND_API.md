@@ -41,6 +41,11 @@ Chosen: **Cloudflare Workers Free** — the only option that combines free cron
 | `POST /verifyMedicalRecord` | `verifyMedicalRecord` fn | vet/admin custom-claim roles |
 | `POST /generateMedicalDocumentAccess` | same | Returns 503 until private storage exists |
 | `POST /assignStaffRole` | `assignStaffRole` fn | superAdmin only; sets custom claims via Identity Toolkit REST |
+| `POST /initializePayment` | — | Creates a Bachs hosted checkout (`pricing` = order total or POD commitment); idempotent per order |
+| `POST /verifyPayment` | — | Server-side verification from the success redirect; fulfils order atomically |
+| `POST /getPaymentStatus` | — | Customer-facing order payment status |
+| `POST /refundPayment` | — | financeManager/superAdmin only → `POST /v1/refunds` |
+| `POST /webhooks/bachs` | — | **Public** — HMAC-verified (`X-Bachs-Signature-V2`); dedupes `webhookEvents`; fulfils `collection.succeeded`/`checkout.completed`, records `collection.failed`, `refund.paid` |
 | Cron `*/15 * * * *` | `expireReservations` fn | Releases TTL-expired reservations |
 
 ## Deploy

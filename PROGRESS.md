@@ -8,7 +8,8 @@
 | 3 | Auth & customer accounts | ✅ Complete (frontend + rules) | Email/password + Google only; profiles, protected routes, verification & reset flows; live flows await provider confirmation |
 | 4 | Catalogue, cart, checkout | ✅ Implemented | Live Firestore catalogue, cloud cart/wishlist sync, checkout (dynamic regions, settings-driven fees, POD split, coupon), real createOrder + idempotency; orders/Storage/functions await Blaze+Console setup |
 | 4.1 | Zero-cost backend + 20+ demo animals | ✅ Implemented | Cloudflare Worker API (`api/`) replaces Cloud Functions path (JWT/JWKS auth, Firestore REST transactions, cron expiry); 21 local demo animals + 20 live `DEMO-*` seeded; env template + docs. Worker needs `wrangler deploy` by owner |
-| 5 | Bachs payments & finance | ⬜ | — |
+| 5 | Bachs payments & finance | ✅ Implemented (not deployed) | Worker endpoints: initializePayment, verifyPayment, getPaymentStatus, webhook (HMAC-verified), refundPayment; transactions collection; hosted-checkout redirect + return page; POD commitment via Bachs. Needs worker deploy + Bachs secrets; no sandbox txn verified yet |
+| 6 | Admin & veterinary dashboards | ⬜ | — |
 | 6 | Admin & veterinary dashboards | ⬜ | — |
 | 7 | QA, security audit, production deploy | ⬜ | — |
 

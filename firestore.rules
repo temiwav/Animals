@@ -132,8 +132,10 @@ service cloud.firestore {
       allow write: if false; // functions only
     }
     match /transactions/{id} {
-      allow read: if isStaff() || role('financeManager');
-      allow write: if false;
+      allow get: if isStaff() || role('financeManager')
+        || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow list: if isStaff() || role('financeManager');
+      allow write: if false; // backend (Worker) only — webhooks + handlers
     }
     match /webhookEvents/{id} {
       allow read: if role('superAdmin') || role('financeManager');

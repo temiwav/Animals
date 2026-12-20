@@ -8,6 +8,7 @@ import {
   cancelOrder, calculateDiscount, verifyMedicalRecord,
   generateMedicalDocumentAccess, assignStaffRole,
 } from './handlers.js'
+import { initializePayment, verifyPayment, getPaymentStatus, bachsWebhook, refundPayment } from './payments.js'
 
 const ROUTES = {
   'POST /reserveAnimal': reserveAnimal,
@@ -18,6 +19,10 @@ const ROUTES = {
   'POST /verifyMedicalRecord': verifyMedicalRecord,
   'POST /generateMedicalDocumentAccess': generateMedicalDocumentAccess,
   'POST /assignStaffRole': assignStaffRole,
+  'POST /initializePayment': initializePayment,
+  'POST /verifyPayment': verifyPayment,
+  'POST /getPaymentStatus': getPaymentStatus,
+  'POST /refundPayment': refundPayment,
 }
 
 const ALLOWED_ORIGINS = (env) =>
@@ -48,8 +53,14 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
 
     const url = new URL(request.url)
-    const handler = ROUTES[`${request.method} ${url.pathname.replace(/^\/?api/, '')}`]
-      ?? ROUTES[`${request.method} ${url.pathname}`]
+    const path = url.pathname.replace(/^\/?api/, '')
+
+    // Bachs webhook — HMAC-authenticated, no Firebase token. Reads raw body.
+    if (request.method === 'POST' && (path === '/webhooks/bachs' || url.pathname === '/webhooks/bachs')) {
+      return bachsWebhook(request, env)
+    }
+
+    const handler = ROUTES[`${request.method} ${path}`] ?? ROUTES[`${request.method} ${url.pathname}`]
     if (!handler) return json({ error: 'Not found' }, 404, cors)
     if (!env.FIREBASE_PROJECT_ID || !env.FIREBASE_CLIENT_EMAIL || !env.FIREBASE_PRIVATE_KEY) {
       return json({ error: 'Backend is not configured.' }, 503, cors)

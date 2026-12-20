@@ -18,6 +18,7 @@ const AnimalDetail = lazy(() => import('@/pages/AnimalDetail'))
 const Wishlist = lazy(() => import('@/pages/Wishlist'))
 const Cart = lazy(() => import('@/pages/Cart'))
 const Checkout = lazy(() => import('@/pages/Checkout'))
+const PaymentReturn = lazy(() => import('@/pages/PaymentReturn'))
 const Account = lazy(() => import('@/pages/Account'))
 const Orders = lazy(() => import('@/pages/Orders'))
 const About = lazy(() => import('@/pages/Misc').then((m) => ({ default: m.About })))
@@ -52,6 +53,7 @@ const router = createBrowserRouter([
       { path: '/wishlist', element: P(<Wishlist />) },
       { path: '/cart', element: S(<Cart />) },
       { path: '/checkout', element: P(<Checkout />) },
+      { path: '/payment/return', element: P(<PaymentReturn />) },
       { path: '/login', element: S(<Login />) },
       { path: '/register', element: S(<Register />) },
       { path: '/forgot-password', element: S(<ForgotPassword />) },

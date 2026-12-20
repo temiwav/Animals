@@ -31,3 +31,22 @@
   transitions `reserved → sold` only after verified payment.
 - Failed payment → reservation expiry timer → auto-release.
 - All pricing/discount math recomputed server-side in `create-order`.
+
+## Phase 5 implementation status
+
+Bachs hosted checkout is implemented in the Cloudflare Worker (`api/`):
+- `POST /initializePayment` → `POST https://(sandbox-)api.bachs.io/v1/checkout-sessions`
+  with inline `pricing` (USD), `reference` = transaction id, per-order idempotency.
+- `POST /webhooks/bachs` — verifies `X-Bachs-Signature-V2` (HMAC-SHA256 of
+  `t.body`, 300 s tolerance, any `v1=` accepted), dedupes via `webhookEvents`,
+  fulfils `collection.succeeded` / `checkout.completed`, records
+  `collection.failed` and `refund.paid`.
+- `POST /verifyPayment` — server-side check on the success redirect
+  (`GET /v1/checkout-sessions/{id}`); the redirect alone never marks paid.
+- `POST /refundPayment` → `POST /v1/refunds` (financeManager/superAdmin).
+- `transactions/{id}` collection: pending → processing → successful/failed/
+  refunded/partially_refunded; integer cents; customerId; checkoutId; chargeId.
+- POD commitment is collected via the same Bachs checkout; balance on delivery.
+- Frontend: `services/payments.ts`, `/payment/return` page, retry from Orders.
+- Requires `BACHS_API_KEY`, `BACHS_WEBHOOK_SECRET`, `BACHS_BASE_URL` secrets.
+  Live payment is unproven until a real sandbox transaction is verified.

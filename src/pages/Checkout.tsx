@@ -14,6 +14,7 @@ import { validateCheckout, EMPTY_CHECKOUT, type CheckoutForm } from '@/lib/check
 import { fetchBusinessSettings } from '@/services/settings'
 import { orderService } from '@/services/orders'
 import { callApi, ApiError } from '@/services/api'
+import { paymentService } from '@/services/payments'
 
 const METHODS: { id: DeliveryMethod; icon: typeof Truck; label: string }[] = [
   { id: 'standard', icon: Truck, label: 'Standard Delivery' },
@@ -39,7 +40,7 @@ export default function Checkout() {
   const [couponBusy, setCouponBusy] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
-  const [order, setOrder] = useState<{ code: string; totalCents: number } | null>(null)
+  const [order, setOrder] = useState<{ code: string; totalCents: number; orderId?: string } | null>(null)
   const idempotencyKey = useRef(crypto.randomUUID())
 
   const { data: settings } = useQuery({ queryKey: ['businessSettings'], queryFn: fetchBusinessSettings, staleTime: 10 * 60_000 })
@@ -109,7 +110,21 @@ export default function Checkout() {
         },
         idempotencyKey: idempotencyKey.current,
       })
-      setOrder({ code: res.orderCode, totalCents: res.totalCents })
+      // Both payment methods collect money online via Bachs (full amount, or
+      // the POD commitment fee) — initialize and hand off to hosted checkout.
+      try {
+        const init = await paymentService.initialize(res.orderId)
+        clearCart()
+        window.location.assign(init.checkoutUrl)
+        return
+      } catch (initErr) {
+        // Order exists and animals are reserved; payment can be retried from
+        // the orders page. Only fall back to the confirmation screen when the
+        // payments backend isn't deployed yet.
+        const s = (initErr as ApiError)?.status
+        if (s !== 503 && s !== 502) throw initErr
+      }
+      setOrder({ code: res.orderCode, totalCents: res.totalCents, orderId: res.orderId })
       clearCart()
     } catch (err) {
       const status = (err as ApiError)?.status
@@ -136,7 +151,7 @@ export default function Checkout() {
             Your order was created and the {cart.length === 1 ? 'animal is' : 'animals are'} reserved for you.
             {payment === 'pod' && pod && <> Commitment fee due now: <b>{formatPrice(pod.commitmentCents / 100)}</b>.</>}
           </p>
-          <p className="mt-2 text-xs text-ink/50">Payment processing (Bachs / commitment fee) goes live in Phase 5 — no charge has been made.</p>
+          <p className="mt-2 text-xs text-ink/50">Payment was not completed — you can finish it from your order page once the payment service is live.</p>
           <div className="mt-6 flex justify-center gap-3">
             <Link to="/orders" className="btn-pill bg-green text-white">View order</Link>
             <Link to="/shop" className="btn-pill border border-ink/15">Back to shop</Link>
@@ -228,7 +243,7 @@ export default function Checkout() {
                 className={cn('rounded-2xl border p-5 text-left transition', payment === 'bachs' ? 'border-green bg-green/5 ring-2 ring-green/20' : 'border-ink/15 hover:border-green/50')}>
                 <CreditCard className="h-5 w-5 text-green" />
                 <p className="mt-2 font-semibold">Pay online — Bachs</p>
-                <p className="mt-1 text-xs text-ink/55">Secure hosted checkout (card / bank transfer). Sandbox integration in Phase 5.</p>
+                <p className="mt-1 text-xs text-ink/55">Secure hosted checkout — card, bank transfer or mobile money via Bachs.</p>
               </button>
               <button type="button" onClick={() => setPayment('pod')}
                 className={cn('rounded-2xl border p-5 text-left transition', payment === 'pod' ? 'border-green bg-green/5 ring-2 ring-green/20' : 'border-ink/15 hover:border-green/50')}>
@@ -293,7 +308,7 @@ export default function Checkout() {
           )}
           <Button type="submit" size="lg" className="mt-5 w-full" disabled={submitting || missing.length > 0}>
             {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-            {payment === 'bachs' ? 'Place order — pay with Bachs' : 'Place order'}
+            {payment === 'bachs' ? 'Place order — pay with Bachs' : pod ? `Place order — pay ${formatPrice(pod.commitmentCents / 100)} now` : 'Place order'}
           </Button>
           <p className="mt-2 text-center text-[11px] text-ink/45">Availability, totals and discounts are re-checked server-side before the order is recorded.</p>
         </aside>
