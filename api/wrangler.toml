@@ -1,0 +1,13 @@
+name = "pawmart-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+# Scheduled reservation expiry — free-tier Cron Triggers (every 15 min).
+[triggers]
+crons = ["*/15 * * * *"]
+
+# Non-secret vars; secrets go via `wrangler secret put` (see docs/ENVIRONMENT_VARIABLES.md)
+[vars]
+FIREBASE_PROJECT_ID = "animal-global"
+ENVIRONMENT = "production"
+# FRONTEND_ORIGIN = "https://pawmart.example.com"  # set per environment

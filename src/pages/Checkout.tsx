@@ -13,7 +13,7 @@ import { deliveryFeeCents, podSplit, DELIVERY_ESTIMATES, type DeliveryMethod } f
 import { validateCheckout, EMPTY_CHECKOUT, type CheckoutForm } from '@/lib/checkout'
 import { fetchBusinessSettings } from '@/services/settings'
 import { orderService } from '@/services/orders'
-import { callable } from '@/lib/firebase/functions'
+import { callApi, ApiError } from '@/services/api'
 
 const METHODS: { id: DeliveryMethod; icon: typeof Truck; label: string }[] = [
   { id: 'standard', icon: Truck, label: 'Standard Delivery' },
@@ -66,16 +66,16 @@ export default function Checkout() {
     if (!coupon.trim()) return
     setCouponBusy(true); setCouponResult(null)
     try {
-      const res = await callable<{ couponCode: string; subtotalCents: number },
-        { discountCents: number; discountId: string }>('calculateDiscount')({
+      const res = await callApi<{ couponCode: string; subtotalCents: number },
+        { discountCents: number; discountId: string }>('calculateDiscount', {
         couponCode: coupon.trim(), subtotalCents,
-      }).then((r) => r.data)
+      })
       setCouponResult({ valid: true, discountCents: res.discountCents, message: `Applied — ${formatPrice(res.discountCents / 100)} off` })
     } catch (err) {
-      const code = (err as { code?: string })?.code ?? ''
+      const status = (err as ApiError)?.status
       setCouponResult({
         valid: false, discountCents: 0,
-        message: code === 'functions/unavailable'
+        message: status === 503 || status === undefined
           ? 'Coupon validation is temporarily unavailable — try again shortly.'
           : 'Invalid or expired coupon.',
       })
@@ -112,11 +112,12 @@ export default function Checkout() {
       setOrder({ code: res.orderCode, totalCents: res.totalCents })
       clearCart()
     } catch (err) {
-      const code = (err as { code?: string })?.code ?? ''
+      const status = (err as ApiError)?.status
+      const msg = (err as Error)?.message ?? ''
       setSubmitError(
-        code.includes('unavailable') || code.includes('not-found')
+        status === 503 || status === 404
           ? 'Order processing is not yet live — the order service is awaiting backend deployment. Your cart has not been charged or submitted.'
-          : (err as Error)?.message?.includes('already')
+          : status === 409 || msg.includes('available') || msg.includes('reserved')
             ? 'One or more animals are no longer available. Please review your cart.'
             : 'Could not place the order. No payment was taken — please try again.',
       )

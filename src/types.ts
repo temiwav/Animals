@@ -40,4 +40,6 @@ export interface Animal {
   featured?: boolean
   bestseller?: boolean
   listedAt: string
+  /** Marks demonstration data — demo animals are never genuine stock. */
+  isDemo?: boolean
 }

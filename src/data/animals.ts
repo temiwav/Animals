@@ -22,7 +22,9 @@ const dog = (
   breedName,
   images: [image],
   status: 'available',
-  vetVerified: true,
+  // Demo records are NEVER presented as medically verified.
+  vetVerified: false,
+  isDemo: true,
   microchipped: true,
   vaccinated: true,
   sizeClass: 'medium',
@@ -172,6 +174,20 @@ export const animals: Animal[] = [
     description: 'Pixel is a warm, wrinkly Sphynx kitten — energetic, dog-like in devotion, and strictly an indoor companion.',
     healthSummary: 'Vaccinated, microchipped, skin-care guidance included.',
     listedAt: '2026-11-29',
+  }),
+  dog('PM-C-0009', 'Storm', 'russian-blue', 'Russian Blue', '/images/cat-russian-blue.jpg', {
+    category: 'cat', ageMonths: 4, gender: 'male', weightKg: 1.9, colour: 'Blue', sizeClass: 'medium',
+    price: 1250,
+    description: 'Storm is a plush, silver-tipped Russian Blue kitten — quietly devoted and happiest in a calm home.',
+    healthSummary: 'Vaccinated, microchipped.',
+    listedAt: '2026-12-10',
+  }),
+  dog('PM-C-0010', 'Amber', 'abyssinian', 'Abyssinian', '/images/cat-abyssinian.jpg', {
+    category: 'cat', ageMonths: 5, gender: 'female', weightKg: 2.0, colour: 'Ruddy', sizeClass: 'medium',
+    price: 1450, originalPrice: 1600,
+    description: 'Amber is a bright, ticked Abyssinian kitten — endlessly curious and always in motion.',
+    healthSummary: 'Vaccinated, microchipped, vet examined.',
+    listedAt: '2026-12-09',
   }),
 ]
 

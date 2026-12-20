@@ -60,10 +60,16 @@ const breeds = [
   dog('beagle', 'Beagle', 'England', 'medium', ['Merry', 'Curious', 'Friendly']),
   dog('dachshund', 'Dachshund', 'Germany', 'small', ['Clever', 'Lively', 'Devoted']),
   dog('poodle', 'Poodle', 'Germany', 'medium', ['Proud', 'Active', 'Very smart']),
+  dog('shih-tzu', 'Shih Tzu', 'Tibet', 'small', ['Affectionate', 'Playful', 'Outgoing']),
+  dog('rottweiler', 'Rottweiler', 'Germany', 'giant', ['Loyal', 'Confident', 'Guardian']),
   cat('persian', 'Persian', 'Iran', 'medium', ['Calm', 'Sweet', 'Quiet']),
   cat('british-shorthair', 'British Shorthair', 'United Kingdom', 'medium', ['Easygoing', 'Calm', 'Loyal']),
   cat('maine-coon', 'Maine Coon', 'United States', 'large', ['Gentle', 'Sociable', 'Playful']),
   cat('siamese', 'Siamese', 'Thailand', 'medium', ['Vocal', 'Affectionate', 'Social']),
+  cat('scottish-fold', 'Scottish Fold', 'Scotland', 'small', ['Sweet', 'Soft-spoken', 'Adaptable']),
+  cat('sphynx', 'Sphynx', 'Canada', 'medium', ['Energetic', 'Loving', 'Curious']),
+  cat('russian-blue', 'Russian Blue', 'Russia', 'medium', ['Gentle', 'Reserved', 'Loyal']),
+  cat('abyssinian', 'Abyssinian', 'Ethiopia', 'medium', ['Active', 'Curious', 'Playful']),
 ]
 
 const animals = [
@@ -81,7 +87,33 @@ const animals = [
   ['DEMO-C-0004', 'Suki', 'cats-siamese', 'siamese', 'Siamese', 'cats', 4, 'female', 1.9, 'Seal point', 'medium', 110000, null, 'available', false, false, 'Cambridge, UK', 'Chatty, people-focused Siamese kitten.', '/images/cat-siamese.jpg'],
   ['DEMO-C-0005', 'Zara', 'cats-bengal', 'bengal', 'Bengal', 'cats', 6, 'female', 3.1, 'Rosetted', 'medium', 210000, null, 'reserved', false, false, 'London, UK', 'Glitter-coated Bengal kitten — athletic and clever.', '/images/cat-bengal.jpg'],
   ['DEMO-C-0006', 'Willow', 'cats-ragdoll', 'ragdoll', 'Ragdoll', 'cats', 3, 'female', 1.6, 'Blue bicolour', 'large', 140000, 155000, 'available', false, false, 'Norwich, UK', 'Floppy, trusting Ragdoll kitten.', '/images/cat-ragdoll.jpg'],
+  ['DEMO-D-0009', 'Milo', 'dogs-shih-tzu', 'shih-tzu', 'Shih Tzu', 'dogs', 3, 'male', 2.8, 'Gold & white', 'small', 105000, null, 'available', false, false, 'Liverpool, UK', 'Affectionate Shih Tzu pup — calm indoors and playful in short bursts.', '/images/dog-shihtzu.jpg'],
+  ['DEMO-D-0010', 'Rocky', 'dogs-rottweiler', 'rottweiler', 'Rottweiler', 'dogs', 5, 'male', 15.2, 'Black & mahogany', 'giant', 170000, null, 'sold', false, false, 'Birmingham, UK', 'Confident, well-socialised Rottweiler pup from health-tested lines. For experienced owners.', '/images/dog-rottweiler.jpg'],
+  ['DEMO-C-0007', 'Fergus', 'cats-scottish-fold', 'scottish-fold', 'Scottish Fold', 'cats', 5, 'male', 2.7, 'Grey', 'small', 160000, null, 'available', false, false, 'Glasgow, UK', 'Sweet Scottish Fold kitten — receives additional orthopaedic screening before sale.', '/images/cat-scottish-fold.jpg'],
+  ['DEMO-C-0008', 'Pixel', 'cats-sphynx', 'sphynx', 'Sphynx', 'cats', 4, 'female', 1.4, 'Pink', 'medium', 190000, null, 'available', false, false, 'London, UK', 'Warm, wrinkly Sphynx kitten — energetic, dog-like in devotion, indoor companion.', '/images/cat-sphynx.jpg'],
+  ['DEMO-C-0009', 'Storm', 'cats-russian-blue', 'russian-blue', 'Russian Blue', 'cats', 4, 'male', 1.9, 'Blue', 'medium', 125000, null, 'available', false, false, 'Leeds, UK', 'Plush, silver-tipped Russian Blue kitten — quietly devoted, happiest in a calm home.', '/images/cat-russian-blue.jpg'],
+  ['DEMO-C-0010', 'Amber', 'cats-abyssinian', 'abyssinian', 'Abyssinian', 'cats', 5, 'female', 2.0, 'Ruddy', 'medium', 145000, 160000, 'available', false, false, 'Bristol, UK', 'Bright, ticked Abyssinian kitten — endlessly curious and always in motion.', '/images/cat-abyssinian.jpg'],
 ]
+
+// --cleanup: delete only DEMO-* animals and their image subdocs (never breeds,
+// categories, settings or non-demo records).
+if (process.argv.includes('--cleanup')) {
+  const q = await (await fetch(`${BASE}:runQuery`, {
+    method: 'POST', headers: H,
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'animals' }], where: { fieldFilter: { field: { fieldPath: 'isDemo' }, op: 'EQUAL', value: { booleanValue: true } } } } }),
+  })).json()
+  const docs = (q ?? []).filter((r) => r.document).map((r) => r.document.name)
+  for (const name of docs) {
+    const imgs = await (await fetch(`https://firestore.googleapis.com/v1/${name}/images`, { headers: H })).json()
+    for (const i of imgs.documents ?? []) {
+      await fetch(`https://firestore.googleapis.com/v1/${i.name}`, { method: 'DELETE', headers: H })
+    }
+    const rec = await fetch(`https://firestore.googleapis.com/v1/${name}`, { method: 'DELETE', headers: H })
+    if (!rec.ok) console.error('delete failed', name)
+  }
+  console.log(`Removed ${docs.length} DEMO-* animal docs (+ image subdocs). Breeds/settings untouched.`)
+  process.exit(0)
+}
 
 const now = new Date()
 for (const c of cats) await put(`animalCategories/${c.id}`, { name: f.s(c.name), sortOrder: f.i(c.sortOrder), active: f.b(true) })

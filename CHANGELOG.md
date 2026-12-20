@@ -101,3 +101,29 @@ All notable changes to this project will be documented in this file.
   per-page chunks.
 - Still blocked (unchanged): Firebase Storage setup in Console; Blaze plan
   for functions deploy; Java for emulator tests.
+
+## Phase 4.1 — Zero-cost backend alternative & 20+ demo animals
+
+### Added
+- `api/` — Cloudflare Worker (`pawmart-api`) implementing all Phase 4 trusted
+  operations without Firebase Blaze: `reserveAnimal`, `releaseReservation`,
+  `createOrder` (atomic Firestore REST transactions, coupon + delivery-fee +
+  POD validation, idempotency), `cancelOrder`, `calculateDiscount`,
+  `verifyMedicalRecord`, `generateMedicalDocumentAccess` (503 until private
+  storage), `assignStaffRole`, and `expireReservations` via Cron Trigger.
+- `api/src/jwt.js` — Firebase ID-token verification via Google JWKS +
+  WebCrypto; service-account OAuth JWT for Firestore REST.
+- `src/services/api.ts` — typed Worker client; `orders.ts` now routes
+  callable-equivalent operations through it; `firebase/functions.ts` helper removed.
+- 21 local demo animals (11 dogs, 10 cats) + live Firestore seeded to 10 dogs /
+  10 cats `DEMO-*`; new breeds Russian Blue & Abyssinian with licensed images.
+- `docs/ENVIRONMENT_VARIABLES.md`, `docs/BACKEND_API.md`, `docs/IMAGE_MANIFEST.md`.
+- `api/src/validate.test.mjs` — 8 new tests (33 total).
+
+### Changed
+- `.env.example` — full frontend/backend variable template.
+- `scripts/seed-firestore-cli.mjs` — expanded records + `--cleanup` mode.
+
+### Notes
+- Worker is code-complete and syntax-validated but **not yet deployed**
+  (owner must run `wrangler login` + secrets + deploy — see docs/BACKEND_API.md).

@@ -1,8 +1,8 @@
-import { callable } from '@/lib/firebase/functions'
+import { callApi } from '@/services/api'
 
-// Order/reservation operations are callable Cloud Functions — the trusted
-// backend performs Firestore transactions; the client never writes
-// inventory or financial fields directly.
+// Order/reservation operations go to the trusted API Worker — the backend
+// performs Firestore transactions; the client never writes inventory or
+// financial fields directly.
 
 export interface DeliveryAddressInput {
   recipient: string
@@ -42,14 +42,18 @@ export interface CreateOrderResponse {
 
 export const orderService = {
   createOrder: (req: CreateOrderRequest) =>
-    callable<CreateOrderRequest, CreateOrderResponse>('createOrder')(req).then((r) => r.data),
+    callApi<CreateOrderRequest, CreateOrderResponse>('createOrder', req),
 
   reserveAnimal: (animalId: string) =>
-    callable<{ animalId: string }, { reservationId: string }>('reserveAnimal')({ animalId }).then((r) => r.data),
+    callApi<{ animalId: string }, { reservationId: string; expiresAt: string }>('reserveAnimal', { animalId }),
 
   releaseReservation: (reservationId: string) =>
-    callable<{ reservationId: string }, void>('releaseReservation')({ reservationId }).then((r) => r.data),
+    callApi<{ reservationId: string }, { ok: boolean }>('releaseReservation', { reservationId }),
 
   cancelOrder: (orderId: string) =>
-    callable<{ orderId: string }, void>('cancelOrder')({ orderId }).then((r) => r.data),
+    callApi<{ orderId: string }, { ok: boolean }>('cancelOrder', { orderId }),
+
+  calculateDiscount: (couponCode: string, subtotalCents: number) =>
+    callApi<{ couponCode: string; subtotalCents: number }, { discountCents: number; discountId: string }>(
+      'calculateDiscount', { couponCode, subtotalCents }),
 }

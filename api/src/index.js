@@ -1,0 +1,79 @@
+// PawMart trusted API — Cloudflare Worker (free tier).
+// Verifies Firebase ID tokens, enforces roles, and performs atomic Firestore
+// transactions via the REST API. Scheduled handler expires reservations.
+
+import { verifyIdToken, ApiError } from './jwt.js'
+import {
+  reserveAnimal, releaseReservation, expireReservations, createOrder,
+  cancelOrder, calculateDiscount, verifyMedicalRecord,
+  generateMedicalDocumentAccess, assignStaffRole,
+} from './handlers.js'
+
+const ROUTES = {
+  'POST /reserveAnimal': reserveAnimal,
+  'POST /releaseReservation': releaseReservation,
+  'POST /createOrder': createOrder,
+  'POST /cancelOrder': cancelOrder,
+  'POST /calculateDiscount': calculateDiscount,
+  'POST /verifyMedicalRecord': verifyMedicalRecord,
+  'POST /generateMedicalDocumentAccess': generateMedicalDocumentAccess,
+  'POST /assignStaffRole': assignStaffRole,
+}
+
+const ALLOWED_ORIGINS = (env) =>
+  (env.FRONTEND_ORIGIN ?? 'http://localhost:5173,http://127.0.0.1:5173').split(',').map((s) => s.trim())
+
+function corsHeaders(request, env) {
+  const origin = request.headers.get('Origin') ?? ''
+  const allowed = ALLOWED_ORIGINS(env)
+  const ok = allowed.includes(origin)
+  return {
+    'Access-Control-Allow-Origin': ok ? origin : allowed[0],
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin',
+  }
+}
+
+const json = (body, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json', ...headers },
+  })
+
+export default {
+  async fetch(request, env) {
+    const cors = corsHeaders(request, env)
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+
+    const url = new URL(request.url)
+    const handler = ROUTES[`${request.method} ${url.pathname.replace(/^\/?api/, '')}`]
+      ?? ROUTES[`${request.method} ${url.pathname}`]
+    if (!handler) return json({ error: 'Not found' }, 404, cors)
+    if (!env.FIREBASE_PROJECT_ID || !env.FIREBASE_CLIENT_EMAIL || !env.FIREBASE_PRIVATE_KEY) {
+      return json({ error: 'Backend is not configured.' }, 503, cors)
+    }
+
+    try {
+      const authHeader = request.headers.get('Authorization') ?? ''
+      const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : null
+      if (!token) throw new ApiError(401, 'Sign in required.')
+      const auth = await verifyIdToken(token, env.FIREBASE_PROJECT_ID)
+      const body = await request.json().catch(() => ({}))
+      const result = await handler(env, auth, body)
+      return json({ result }, 200, cors)
+    } catch (e) {
+      const status = e.status ?? (e instanceof ApiError ? e.status : 500)
+      return json({ error: e.message ?? 'Internal error' }, status, cors)
+    }
+  },
+
+  // Cron Trigger — releases TTL-expired reservations (free tier).
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(
+      expireReservations(env).then((r) => console.log(`expireReservations: released ${r.released}`))
+        .catch((e) => console.error('expireReservations failed', e)),
+    )
+  },
+}

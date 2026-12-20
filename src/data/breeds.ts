@@ -20,6 +20,8 @@ export const breeds: Breed[] = [
   { id: 'b-ragdoll', slug: 'ragdoll', name: 'Ragdoll', category: 'cat', image: '/images/cat-ragdoll.jpg', origin: 'United States', sizeClass: 'large', temperament: ['Relaxed', 'Gentle', 'Devoted'] },
   { id: 'b-sfold', slug: 'scottish-fold', name: 'Scottish Fold', category: 'cat', image: '/images/cat-scottish-fold.jpg', origin: 'Scotland', sizeClass: 'small', temperament: ['Sweet', 'Soft-spoken', 'Adaptable'] },
   { id: 'b-sphynx', slug: 'sphynx', name: 'Sphynx', category: 'cat', image: '/images/cat-sphynx.jpg', origin: 'Canada', sizeClass: 'medium', temperament: ['Energetic', 'Loving', 'Curious'] },
+  { id: 'b-rblue', slug: 'russian-blue', name: 'Russian Blue', category: 'cat', image: '/images/cat-russian-blue.jpg', origin: 'Russia', sizeClass: 'medium', temperament: ['Gentle', 'Reserved', 'Loyal'] },
+  { id: 'b-aby', slug: 'abyssinian', name: 'Abyssinian', category: 'cat', image: '/images/cat-abyssinian.jpg', origin: 'Ethiopia', sizeClass: 'medium', temperament: ['Active', 'Curious', 'Playful'] },
 ]
 
 export const dogBreeds = breeds.filter((b) => b.category === 'dog')

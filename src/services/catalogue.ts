@@ -71,6 +71,7 @@ function docToAnimal(id: string, d: AnimalDoc, images?: string[]): Animal {
     featured: d.featured,
     bestseller: d.bestseller,
     listedAt: d.createdAt ? new Date(d.createdAt.seconds * 1000).toISOString().slice(0, 10) : '',
+    isDemo: d.isDemo ?? false,
   }
 }
 
