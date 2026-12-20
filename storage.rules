@@ -1,0 +1,69 @@
+rules_version = '2';
+
+// PawMart Cloud Storage rules — project animal-global.
+// Folder layout:
+//   animal-images/{animalId}/...   public read, admin write
+//   animal-videos/{animalId}/...   public read, admin write
+//   medical-docs/{animalId}/{docId}/...  private — vet/admin, or purchaser via
+//      short-lived access granted by the generateMedicalDocumentAccess
+//      function (custom claim "medDoc:<docId>" is NOT used; instead the file
+//      is fetched server-side and a signed URL returned — so all client
+//      reads here are staff-only).
+//   profile-images/{uid}/...       owner write (folder = uid), public read
+//   business-assets/...            public read, admin write
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() { return request.auth != null; }
+    function role(r) { return signedIn() && request.auth.token[r] == true; }
+    function isAdmin() { return role('superAdmin') || role('storeManager'); }
+    function isVetOrAdmin() { return role('veterinarian') || isAdmin(); }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp|avif|svg\\+xml)');
+    }
+    function isVideo() {
+      return request.resource.contentType.matches('video/(mp4|webm)');
+    }
+    function isDoc() {
+      return request.resource.contentType.matches('(image/(jpeg|png|webp)|application/pdf)');
+    }
+    function maxMB(mb) { return request.resource.size <= mb * 1024 * 1024; }
+
+    // ---------- public animal media ----------
+    match /animal-images/{animalId}/{file} {
+      allow read: if true;
+      allow write: if isAdmin() && isImage() && maxMB(10);
+    }
+    match /animal-videos/{animalId}/{file} {
+      allow read: if true;
+      allow write: if isAdmin() && isVideo() && maxMB(100);
+    }
+    match /business-assets/{file=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isImage() && maxMB(10);
+    }
+
+    // ---------- private medical documents ----------
+    // No client reads at all — the backend issues signed URLs after
+    // verifying the caller's role or purchase + verification status.
+    match /medical-docs/{animalId}/{docId}/{file} {
+      allow read: if isVetOrAdmin();
+      allow write: if isVetOrAdmin() && isDoc() && maxMB(20);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- profile images (owner folder = uid) ----------
+    match /profile-images/{userId}/{file} {
+      allow read: if true;
+      allow write: if signedIn() && request.auth.uid == userId
+                   && isImage() && maxMB(5);
+    }
+
+    // ---------- default deny ----------
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

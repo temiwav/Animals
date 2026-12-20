@@ -14,37 +14,48 @@ administration backend manages inventory, medical verification, orders, payments
 
 ## Tech stack
 
-| Layer      | Choice                                             |
-| ---------- | -------------------------------------------------- |
-| Frontend   | React 18 + TypeScript + Vite + Tailwind + shadcn/ui + Lucide |
-| Backend    | Supabase (PostgreSQL, Edge Functions, Storage, Auth) |
-| Payments   | Bachs gateway + configurable Payment on Delivery   |
-| Maps       | Google Maps Platform (Places Autocomplete, Geocoding) |
-| Email      | Resend                                             |
-| Testing    | Vitest, React Testing Library, Playwright          |
-| Hosting    | Vercel (frontend) + Supabase (backend)             |
+| Layer      | Choice                                                        |
+| ---------- | ------------------------------------------------------------- |
+| Frontend   | React 18 + TypeScript + Vite + Tailwind + shadcn-style + Lucide |
+| Backend    | **Firebase** — project `animal-global`                        |
+| Database   | Cloud Firestore (document model, see `docs/FIRESTORE_SCHEMA.md`) |
+| Auth       | Firebase Authentication (custom claims for staff roles)       |
+| Storage    | Cloud Storage for Firebase (rules in `storage.rules`)         |
+| Functions  | Cloud Functions for Firebase v2 (`functions/`, TypeScript)    |
+| Security   | `firestore.rules` + `storage.rules` + custom claims           |
+| Payments   | Bachs gateway + configurable Payment on Delivery (Phase 5)    |
+| Maps       | Google Maps Platform (Phase 4)                                |
+| Email      | Resend (Phase 5)                                              |
+| Testing    | Vitest, React Testing Library, rules/emulator tests           |
+| Hosting    | Firebase Hosting (`firebase.json`) / Vercel-compatible SPA    |
 
 ## Repository layout
 
 ```
-docs/            Design spec, roadmap, credentials checklist
-README.md        This file
-ARCHITECTURE.md  System architecture
-DATABASE.md      PostgreSQL schema design
-API.md           API surface (PostgREST + Edge Functions)
-AUTHENTICATION.md Supabase Auth design
-PAYMENTS.md      Bachs + Payment-on-Delivery design
-MEDICAL_RECORDS.md Veterinary documentation system
-SECURITY.md      Threat model, RLS, secrets handling
-DEPLOYMENT.md    Vercel + Supabase deployment
-PROGRESS.md      Phase tracker
-CHANGELOG.md     Release history
+src/               React storefront (Phase 1+)
+  lib/firebase/    config, app, auth, firestore, storage, functions clients
+  services/        Firestore service layer (catalogue, orders, registry)
+  hooks/           TanStack Query hooks (useAnimals, useAnimal, useBreeds)
+functions/         Cloud Functions v2 (TypeScript, Admin SDK)
+firestore.rules    Firestore security rules
+storage.rules      Storage security rules
+firestore.indexes.json  Composite indexes
+scripts/           seed-firestore.mjs (DEMO-* data, admin SDK)
+supabase/          REMOVED — Supabase discontinued (see CHANGELOG)
+docs/              Firebase setup, schema, security, functions, storage
 ```
 
-Application source is added starting Phase 1 under `apps/web`, `apps/api`
-(Supabase functions), `packages/shared` and `supabase/migrations`.
+## Quick start
+
+```bash
+npm install
+cp .env.example .env.local   # fill Firebase web config (see docs/FIREBASE_SETUP.md)
+npm run dev                  # http://localhost:5173
+```
+
+Without `.env.local` the app runs on the bundled demo catalogue (marked
+"Demo catalogue") — it never silently fakes a backend connection.
 
 ## Status
 
-Phase 0 complete — repository audit, brand identity, interface specification and
-technical architecture. See `PROGRESS.md` for the phase tracker.
+Phase 2 (Firebase migration) complete — see `PROGRESS.md`.

@@ -1,7 +1,7 @@
 export type Category = 'dog' | 'cat'
 export type Gender = 'male' | 'female'
 export type SizeClass = 'small' | 'medium' | 'large' | 'giant'
-export type AnimalStatus = 'available' | 'reserved' | 'sold'
+export type AnimalStatus = 'available' | 'reserved' | 'sold' | 'unavailable'
 
 export interface Breed {
   id: string
@@ -14,10 +14,10 @@ export interface Breed {
   temperament: string[]
 }
 
-/** Phase-1 demonstration animal record — replaced by Supabase data in Phase 2. */
+/** Phase-1 demonstration animal record — replaced by Firestore data. */
 export interface Animal {
   id: string // human-readable animal code, e.g. PM-D-0001
-  uuid?: string // database primary key when sourced from Supabase
+  uuid?: string // database primary key when sourced from Firestore
   name: string
   category: Category
   breedSlug: string

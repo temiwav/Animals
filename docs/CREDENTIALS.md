@@ -2,19 +2,17 @@
 
 Owner must provide before the relevant phase. Never committed to the repo.
 
-| Credential | Needed for | Where stored | Phase |
-| --- | --- | --- | --- |
-| Supabase project URL + anon key | Frontend client | `.env.local` / Vercel env | 2 |
-| Supabase `service_role` key | Edge Functions only | `supabase secrets` | 2 |
-| Supabase DB access (CLI token) | Migrations | local + CI secret | 2 |
-| Google Maps browser API key (restricted: Maps JS, Places, Geocoding) | Checkout autocomplete | Vercel env | 4 |
-| Google OAuth client ID/secret | Auth provider | Supabase dashboard | 3 |
-| Facebook OAuth app ID/secret | Auth provider | Supabase dashboard | 3 |
-| Apple OAuth (Services ID, Team ID, Key ID, private key) | Auth provider | Supabase dashboard | 3 |
-| Phone OTP provider (e.g. Twilio SID/token/from number) | Phone auth | Supabase dashboard | 3 |
-| Resend API key + verified domain (SPF/DKIM) | Transactional email | `supabase secrets` | 3 |
-| Bachs merchant sandbox keys + webhook secret | Payments dev | `supabase secrets` | 5 |
-| Bachs live keys | Launch | `supabase secrets` | 7 |
-| Production domain DNS access | Deploy | — | 7 |
-| Decision: phone OTP provider choice | Auth | — | 3 |
-| Decision: carrier/partner for live-animal transport | Deliveries | — | 4 |
+| Credential | Needed for | Where stored | Phase | Status |
+| --- | --- | --- | --- | --- |
+| Firebase web config (`VITE_FIREBASE_*`) | Frontend client | `.env.local` (gitignored) | 2 | ✅ obtained (pawmart-web) |
+| Firestore API enablement + DB | Database | Firebase Console action | 2 | ⚠️ owner action needed |
+| Blaze billing plan | Cloud Functions deploy + Scheduler | Firebase Console | 2+ | ⚠️ confirm plan |
+| Service account JSON | Seed script vs live project | local env `GOOGLE_APPLICATION_CREDENTIALS` | 2 | optional (emulator works without) |
+| Java 17+ | Emulator suite | local install | 2 | ⚠️ not installed here |
+| Google OAuth / Facebook / Apple / Phone providers | Auth methods | Firebase Console | 3 | pending |
+| Resend API key + verified domain | Transactional email | `functions:secrets` | 5 | pending |
+| Bachs sandbox keys + webhook secret | Payments | `functions:secrets` | 5 | pending |
+| Bachs live keys | Launch | `functions:secrets` | 7 | pending |
+| Google Maps browser key (restricted) | Checkout autocomplete | `VITE_GOOGLE_MAPS_API_KEY` | 4 | pending |
+| Domain DNS for hosting/email | Launch | — | 7 | pending |
+| Decision: live-animal transport partners | Deliveries | — | 4 | pending |

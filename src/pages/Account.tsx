@@ -25,7 +25,7 @@ export default function Account() {
   return (
     <div className="container-paw py-10">
       <h1 className="font-display text-3xl font-semibold">My account</h1>
-      <p className="mt-1 text-sm text-ink/55">Demonstration dashboard — live data arrives with Supabase Auth in Phase 3.</p>
+      <p className="mt-1 text-sm text-ink/55">Demonstration dashboard — live data arrives with Firebase Auth in Phase 3.</p>
       <div className="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">
         <aside className="h-fit rounded-2xl border border-ink/10 bg-white p-3 lg:sticky lg:top-32">
           {TABS.map(({ id, label, icon: Icon }) => (

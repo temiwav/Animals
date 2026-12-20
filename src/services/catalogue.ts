@@ -1,34 +1,77 @@
-import { supabase } from '@/lib/supabase'
+import {
+  collection, getDocs, query, where, orderBy, limit as qlimit,
+  type QueryConstraint,
+} from 'firebase/firestore'
+import { db } from '@/lib/firebase/firestore'
 import { registerAnimals } from '@/services/registry'
 import type { Animal, Breed, Category } from '@/types'
 
-// Row shape of the `animal_listings` view (see supabase/migrations).
-interface ListingRow {
-  id: string
-  animal_code: string
+// Firestore stores money as integer minor units (cents) — see docs/FIRESTORE_SCHEMA.md.
+interface AnimalDoc {
+  animalCode: string
   name: string
-  price: number
-  original_price: number | null
-  status: 'available' | 'reserved' | 'sold'
-  is_featured: boolean
-  is_bestseller: boolean
-  location_label: string | null
-  health_summary: string | null
-  gender: 'male' | 'female' | null
-  weight_kg: number | null
-  colour: string | null
-  size_class: Animal['sizeClass'] | null
-  age_months: number | null
-  medical_status: 'pending' | 'verified' | 'rejected'
-  microchipped: boolean
-  vaccinated: boolean
-  description: string | null
-  category_slug: string
-  breed_slug: string | null
-  breed_name: string | null
-  breed_origin: string | null
-  primary_image: string | null
-  listed_at: string
+  categoryId: string
+  breedId: string
+  breedSlug?: string
+  breedName?: string
+  categorySlug?: string
+  dateOfBirth?: { seconds: number } | string
+  gender?: 'male' | 'female'
+  weightKg?: number
+  colour?: string
+  size?: Animal['sizeClass']
+  description?: string
+  priceCents: number
+  originalPriceCents?: number | null
+  currency: string
+  status: 'available' | 'reserved' | 'sold' | 'unavailable' | 'draft' | 'archived'
+  published: boolean
+  featured: boolean
+  bestseller: boolean
+  isDemo?: boolean
+  locationLabel?: string
+  healthSummary?: string
+  medicalVerificationStatus?: 'pending' | 'verified' | 'rejected'
+  microchipped?: boolean
+  vaccinated?: boolean
+  primaryImage?: string
+  createdAt?: { seconds: number }
+}
+
+function ageMonths(dob: AnimalDoc['dateOfBirth']): number {
+  if (!dob) return 0
+  const d = typeof dob === 'string' ? new Date(dob) : new Date(dob.seconds * 1000)
+  const now = new Date()
+  return Math.max(0, (now.getFullYear() - d.getFullYear()) * 12 + now.getMonth() - d.getMonth())
+}
+
+function docToAnimal(id: string, d: AnimalDoc, images?: string[]): Animal {
+  return {
+    id: d.animalCode,
+    uuid: id,
+    name: d.name,
+    category: (d.categorySlug ?? d.categoryId) === 'cats' ? 'cat' : 'dog',
+    breedSlug: d.breedSlug ?? '',
+    breedName: d.breedName ?? 'Mixed',
+    ageMonths: ageMonths(d.dateOfBirth),
+    gender: d.gender ?? 'male',
+    weightKg: d.weightKg ?? 0,
+    colour: d.colour ?? '',
+    sizeClass: d.size ?? 'medium',
+    price: d.priceCents / 100,
+    originalPrice: d.originalPriceCents ? d.originalPriceCents / 100 : undefined,
+    status: d.status as Animal['status'],
+    location: d.locationLabel ?? '',
+    images: images?.length ? images : d.primaryImage ? [d.primaryImage] : ['/paw.svg'],
+    description: d.description ?? '',
+    healthSummary: d.healthSummary ?? '',
+    vetVerified: d.medicalVerificationStatus === 'verified',
+    microchipped: d.microchipped ?? false,
+    vaccinated: d.vaccinated ?? false,
+    featured: d.featured,
+    bestseller: d.bestseller,
+    listedAt: d.createdAt ? new Date(d.createdAt.seconds * 1000).toISOString().slice(0, 10) : '',
+  }
 }
 
 export interface AnimalFilters {
@@ -41,105 +84,83 @@ export interface AnimalFilters {
   limit?: number
 }
 
-function rowToAnimal(r: ListingRow, images?: string[]): Animal {
-  return {
-    id: r.animal_code,
-    uuid: r.id,
-    name: r.name,
-    category: r.category_slug === 'cats' ? 'cat' : 'dog',
-    breedSlug: r.breed_slug ?? '',
-    breedName: r.breed_name ?? 'Mixed',
-    ageMonths: r.age_months ?? 0,
-    gender: r.gender ?? 'male',
-    weightKg: r.weight_kg ?? 0,
-    colour: r.colour ?? '',
-    sizeClass: r.size_class ?? 'medium',
-    price: r.price,
-    originalPrice: r.original_price ?? undefined,
-    status: r.status,
-    location: r.location_label ?? '',
-    images: images?.length ? images : r.primary_image ? [r.primary_image] : ['/paw.svg'],
-    description: r.description ?? '',
-    healthSummary: r.health_summary ?? '',
-    vetVerified: r.medical_status === 'verified',
-    microchipped: r.microchipped,
-    vaccinated: r.vaccinated,
-    featured: r.is_featured,
-    bestseller: r.is_bestseller,
-    listedAt: r.listed_at,
-  }
-}
+const PUBLIC_STATUSES = ['available', 'reserved', 'sold'] as const
 
 export async function fetchAnimals(f: AnimalFilters = {}): Promise<Animal[]> {
-  if (!supabase) return []
-  let q = supabase.from('animal_listings').select('*')
-  if (f.category) q = q.eq('category_slug', f.category === 'dog' ? 'dogs' : 'cats')
-  if (f.breed) q = q.eq('breed_slug', f.breed)
-  if (f.featured) q = q.eq('is_featured', true)
-  if (f.bestseller) q = q.eq('is_bestseller', true)
-  if (f.discounted) q = q.gt('original_price', 0).filter('original_price', 'gt', 'price')
-  if (f.q) q = q.or(`name.ilike.%${f.q}%,animal_code.ilike.%${f.q}%,breed_name.ilike.%${f.q}%`)
-  if (f.limit) q = q.limit(f.limit)
-  const { data, error } = await q.order('listed_at', { ascending: false })
-  if (error) throw error
-  const list = (data as ListingRow[]).map((r) => rowToAnimal(r))
+  if (!db) return []
+  const constraints: QueryConstraint[] = [
+    where('published', '==', true),
+    where('status', 'in', [...PUBLIC_STATUSES]),
+  ]
+  if (f.category) constraints.push(where('categorySlug', '==', f.category === 'dog' ? 'dogs' : 'cats'))
+  if (f.breed) constraints.push(where('breedSlug', '==', f.breed))
+  if (f.featured) constraints.push(where('featured', '==', true))
+  if (f.bestseller) constraints.push(where('bestseller', '==', true))
+  if (f.limit) constraints.push(qlimit(f.limit))
+  constraints.push(orderBy('createdAt', 'desc'))
+
+  const snap = await getDocs(query(collection(db, 'animals'), ...constraints))
+  let list = snap.docs.map((d) => docToAnimal(d.id, d.data() as AnimalDoc))
+  if (f.discounted) list = list.filter((a) => (a.originalPrice ?? 0) > a.price)
+  if (f.q) {
+    const term = f.q.toLowerCase()
+    list = list.filter((a) =>
+      [a.name, a.id, a.breedName].some((s) => s.toLowerCase().includes(term)))
+  }
   registerAnimals(list)
   return list
 }
 
 export async function fetchAnimal(code: string): Promise<Animal | null> {
-  if (!supabase) return null
-  const { data, error } = await supabase
-    .from('animal_listings')
-    .select('*')
-    .eq('animal_code', code)
-    .maybeSingle()
-  if (error) throw error
-  if (!data) return null
-  const { data: imgs } = await supabase
-    .from('animal_images')
-    .select('url')
-    .eq('animal_id', (data as ListingRow).id)
-    .order('is_primary', { ascending: false })
-    .order('sort_order')
-  const animal = rowToAnimal(data as ListingRow, (imgs ?? []).map((i) => i.url))
+  if (!db) return null
+  const snap = await getDocs(
+    query(collection(db, 'animals'), where('animalCode', '==', code), where('published', '==', true), qlimit(1)),
+  )
+  if (snap.empty) return null
+  const docSnap = snap.docs[0]
+  const imgSnap = await getDocs(collection(db, 'animals', docSnap.id, 'images'))
+  const images = imgSnap.docs
+    .sort((a, b) => ((a.data().sortOrder ?? 0) - (b.data().sortOrder ?? 0)))
+    .map((i) => i.data().url as string)
+  const animal = docToAnimal(docSnap.id, docSnap.data() as AnimalDoc, images)
   registerAnimals([animal])
   return animal
 }
 
-interface BreedRow {
-  id: string
+interface BreedDoc {
   slug: string
   name: string
-  origin: string | null
-  size_class: Breed['sizeClass'] | null
-  temperament: string[] | null
-  image_url: string | null
-  animal_categories: { slug: string } | null
+  origin?: string
+  sizeClass?: Breed['sizeClass']
+  temperament?: string[]
+  imageUrl?: string
+  categoryId: string
+  categorySlug?: string
 }
 
 export async function fetchBreeds(): Promise<Breed[]> {
-  if (!supabase) return []
-  const { data, error } = await supabase
-    .from('breeds')
-    .select('id, slug, name, origin, size_class, temperament, image_url, animal_categories(slug)')
-    .eq('is_active', true)
-    .order('name')
-  if (error) throw error
-  return (data as unknown as BreedRow[]).map((b) => ({
-    id: b.id,
-    slug: b.slug,
-    name: b.name,
-    category: b.animal_categories?.slug === 'cats' ? 'cat' : 'dog',
-    image: b.image_url ?? '/paw.svg',
-    origin: b.origin ?? '',
-    sizeClass: b.size_class ?? 'medium',
-    temperament: b.temperament ?? [],
-  }))
+  if (!db) return []
+  const snap = await getDocs(query(collection(db, 'breeds'), where('active', '==', true), orderBy('name')))
+  return snap.docs.map((d) => {
+    const b = d.data() as BreedDoc
+    return {
+      id: d.id,
+      slug: b.slug,
+      name: b.name,
+      category: (b.categorySlug ?? b.categoryId) === 'cats' ? 'cat' : 'dog',
+      image: b.imageUrl ?? '/paw.svg',
+      origin: b.origin ?? '',
+      sizeClass: b.sizeClass ?? 'medium',
+      temperament: b.temperament ?? [],
+    }
+  })
 }
 
 export async function subscribeNewsletter(email: string): Promise<void> {
-  if (!supabase) return
-  const { error } = await supabase.from('newsletter_subscriptions').insert({ email })
-  if (error && error.code !== '23505') throw error // ignore duplicate email
+  if (!db) return
+  const { addDoc, serverTimestamp } = await import('firebase/firestore')
+  await addDoc(collection(db, 'newsletterSubscriptions'), {
+    email: email.toLowerCase(),
+    subscribedAt: serverTimestamp(),
+  })
 }

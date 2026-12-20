@@ -1,33 +1,30 @@
-# PawMart — Medical Documentation
+# PawMart — Medical Documentation (Firebase)
 
 ## Model
 
-`medical_records` 1:1 with `animals`; child tables `vaccinations`,
-`veterinary_examinations`, `medical_documents` (see `DATABASE.md`). Files live in
-private bucket `medical-docs`; access via `medical-sign-url` Edge Function
-issuing short-lived signed URLs.
+`animals/{animalId}/medicalRecords/{recordId}` — one or more records per
+animal; structured sub-fields (vaccinations, examinations, medications,
+microchip) as document arrays; files under
+`animals/{id}/medicalRecords/{id}/documents/{docId}` with `storagePath` into
+`medical-docs/{animalId}/{docId}/`. Full field list: `docs/FIRESTORE_SCHEMA.md`.
 
-## Document types
+## Lifecycle
 
-vaccination, deworming, veterinary exam, lab result, certificate, microchip,
-medication history, medical condition, other.
+`pending → verified | rejected` via `verifyMedicalRecord` callable —
+restricted to `veterinarian`, `superAdmin`, `storeManager`; writes
+`verifiedBy/verifiedAt/rejectionReason` + `auditLogs`. Demo seed records are
+always `pending` — never fabricated verification.
 
-## Status lifecycle
+## Access
 
-`pending → verified | rejected` (rejection requires `rejection_reason`).
-Only `veterinarian`, `super_admin` (and `store_manager` for ops oversight) can
-verify — enforced by RLS + `verify-medical` function + `audit_logs` entry.
-Verification records `verified_by`, `verified_at`, vet licence on exams.
+- Public animal pages: `healthSummary` + verification badge only.
+- Verified purchasers: read `documents` where `status=verified &&
+  customerVisible` (Firestore rules check `purchaserOrderId`).
+- Files: no public URLs — `generateMedicalDocumentAccess` returns a
+  5-minute signed URL after staff-or-purchaser check (`docs/FIREBASE_STORAGE.md`).
+- Uploads: vet/admin via Storage rules (≤20MB, image/PDF).
 
-## Customer visibility
+## Honesty rules
 
-- Public animal page shows health summary + "medical report available" flag.
-- Full documents only where `customer_visible = true` and `status = verified`,
-  and (for sensitive docs) after purchase via the customer's order linkage.
-- Never fabricate reports; UI surfaces actual verified state only.
-
-## Uploads
-
-- Staff/vet upload via admin; file-type + size validation; virus-scan hook
-  deferred to Phase 6 hardening list.
-- Storage path convention: `medical-docs/{animal_id}/{doc_id}.{ext}`.
+Never mark demo records verified; never claim veterinary approval that has not
+occurred; UI shows actual record status only.

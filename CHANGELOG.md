@@ -40,3 +40,22 @@ All notable changes to this project will be documented in this file.
   TanStack Query) — live Supabase when `VITE_SUPABASE_*` set, explicit
   demo fallback otherwise; loading/error states; `Demo catalogue` badge.
 - `docs/SUPABASE_SETUP.md` — full setup + testing checklist.
+
+### Changed — Phase 2 (replaced): Supabase → Firebase migration
+- **Backend platform changed to Firebase (`animal-global`)** per owner decision;
+  all Supabase code, migrations and the supabase-js dependency removed.
+- Firebase web app `pawmart-web` registered; `src/lib/firebase/` init modules;
+  `VITE_FIREBASE_*` env config (`.env.local` holds real web config, gitignored).
+- Firestore document schema (`docs/FIRESTORE_SCHEMA.md`): integer-cent money,
+  animal/user/order subcollections, 9 composite indexes.
+- `firestore.rules` + `storage.rules` — deny-by-default, custom-claim roles,
+  private `medical-docs`, owner-scoped user data.
+- Cloud Functions v2 (`functions/`): reserveAnimal, releaseReservation,
+  expireReservations (scheduled), createOrder, cancelOrder,
+  verifyMedicalRecord, generateMedicalDocumentAccess, calculateDiscount,
+  assignStaffRole — all auth/role checked, audited, transactional.
+- `scripts/seed-firestore.mjs` (DEMO-* data, emulator or service-account).
+- Docs rewritten for Firebase; new `docs/FIREBASE_SETUP|FIRESTORE_SCHEMA|
+  FIREBASE_SECURITY|FIREBASE_FUNCTIONS|FIREBASE_STORAGE`.
+- Pending owner action: enable Firestore API + create DB; confirm Blaze plan;
+  Java 17+ needed for emulator suite.

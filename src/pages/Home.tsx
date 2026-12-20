@@ -5,7 +5,7 @@ import { AnimalCard, AnimalImage } from '@/components/AnimalCard'
 import { SectionHeading, Button, Input } from '@/components/ui'
 import { useAnimals, useBreeds } from '@/hooks/useCatalogue'
 import { subscribeNewsletter } from '@/services/catalogue'
-import { isSupabaseConfigured } from '@/lib/supabase'
+import { isFirebaseConfigured } from '@/lib/firebase/config'
 import type { Animal } from '@/types'
 import { cn } from '@/lib/utils'
 
@@ -216,7 +216,7 @@ function Newsletter() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setState('error')
-    if (isSupabaseConfigured) {
+    if (isFirebaseConfigured) {
       try { await subscribeNewsletter(email) } catch { return setState('error') }
     }
     setState('done')

@@ -4,7 +4,7 @@ import type { Animal } from '@/types'
 // PHASE-1 DEMONSTRATION DATA.
 // These records exist only to power the storefront UI. They are NOT
 // production inventory and carry no real veterinary verification.
-// Phase 2 replaces this module with Supabase-backed queries.
+// Replaced by Firestore-backed queries in Phase 2 (Firebase migration).
 // ---------------------------------------------------------------
 
 const dog = (

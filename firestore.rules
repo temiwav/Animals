@@ -1,0 +1,186 @@
+rules_version = '2';
+
+// PawMart Firestore Security Rules — project animal-global.
+// Posture: deny by default. Trusted roles come from Firebase Auth custom
+// claims (set by the assignStaffRole Cloud Function) — never from
+// user-editable profile documents.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null;
+    }
+    function role(r) {
+      return signedIn() && request.auth.token[r] == true;
+    }
+    function isStaff() {
+      return role('superAdmin') || role('storeManager') || role('veterinarian')
+          || role('orderManager') || role('financeManager') || role('deliveryManager');
+    }
+    function isAdmin() {
+      return role('superAdmin') || role('storeManager');
+    }
+    function isVetOrAdmin() {
+      return role('veterinarian') || isAdmin();
+    }
+    function ownsUserDoc(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+    // Immutable field guard for client writes.
+    function unchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // ---------- public catalogue ----------
+    match /animalCategories/{id} {
+      allow read: if resource.data.active == true;
+      allow write: if isAdmin();
+    }
+    match /breeds/{id} {
+      allow read: if resource.data.active == true;
+      allow write: if isAdmin();
+    }
+    match /animals/{id} {
+      allow get, list: if resource.data.published == true
+                       && resource.data.status in ['available', 'reserved', 'sold']
+                    || isStaff();
+      // Inventory/financial fields are never client-writable.
+      allow write: if isAdmin();
+    }
+    match /animals/{animalId}/images/{imageId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /animals/{animalId}/medicalRecords/{recordId} {
+      // Public summary read; documents subcollection is staff/purchaser only.
+      allow read: if true;
+      allow write: if isVetOrAdmin();
+    }
+    match /animals/{animalId}/medicalRecords/{recordId}/documents/{docId} {
+      allow read: if isVetOrAdmin()
+        || (signedIn()
+            && resource.data.status == 'verified'
+            && resource.data.customerVisible == true
+            && exists(/databases/$(database)/documents/orders/$(resource.data.purchaserOrderId))
+            && get(/databases/$(database)/documents/orders/$(resource.data.purchaserOrderId)).data.customerId == request.auth.uid);
+      allow write: if isVetOrAdmin();
+    }
+
+    // ---------- users & owned subcollections ----------
+    match /users/{userId} {
+      allow get: if ownsUserDoc(userId) || isStaff();
+      allow list: if isStaff();
+      allow create: if ownsUserDoc(userId);
+      // Users may edit their profile but never role/claim fields.
+      allow update: if ownsUserDoc(userId)
+        && unchanged(['role', 'isStaff', 'customClaims']);
+      allow delete: if role('superAdmin');
+
+      match /addresses/{id}   { allow read, write: if ownsUserDoc(userId); }
+      match /wishlist/{id}    { allow read, write: if ownsUserDoc(userId); }
+      match /cart/{id}        { allow read, write: if ownsUserDoc(userId); }
+      match /notifications/{id} {
+        allow read: if ownsUserDoc(userId);
+        allow update: if ownsUserDoc(userId)
+          && unchanged(['type', 'title', 'body', 'data']);
+      }
+    }
+
+    // ---------- staff registry (read-only to staff; claims are source of truth) ----------
+    match /staff/{userId} {
+      allow read: if isStaff();
+      allow write: if role('superAdmin');
+    }
+    match /roles/{id} {
+      allow read: if isStaff();
+      allow write: if role('superAdmin');
+    }
+
+    // ---------- commerce (writes via Cloud Functions only) ----------
+    match /orders/{orderId} {
+      allow get: if isStaff()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow list: if isStaff();
+      allow create, update, delete: if false; // functions only
+      match /items/{id}         { allow read: if isStaff(); allow write: if false; }
+      match /statusHistory/{id} { allow read: if isStaff(); allow write: if false; }
+    }
+    match /inventoryReservations/{id} {
+      allow read: if isStaff();
+      allow write: if false; // functions only
+    }
+    match /payments/{id} {
+      allow get: if isStaff()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow list: if isStaff();
+      allow write: if false; // functions only
+    }
+    match /transactions/{id} {
+      allow read: if isStaff() || role('financeManager');
+      allow write: if false;
+    }
+    match /webhookEvents/{id} {
+      allow read: if role('superAdmin') || role('financeManager');
+      allow write: if false;
+    }
+    match /deliveries/{id} {
+      allow get: if isStaff()
+        || (signedIn() && resource.data.customerId == request.auth.uid);
+      allow list: if isStaff();
+      allow write: if false; // functions only
+    }
+
+    // ---------- promotions ----------
+    match /discounts/{id} {
+      allow read: if resource.data.active == true;
+      allow write: if isAdmin();
+    }
+    match /coupons/{id} {
+      allow read: if resource.data.active == true;
+      allow write: if isAdmin();
+    }
+    match /couponRedemptions/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    // ---------- engagement & ops ----------
+    match /reviews/{id} {
+      allow get, list: if resource.data.status == 'approved';
+      allow create: if signedIn() && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update: if (signedIn() && resource.data.customerId == request.auth.uid
+                        && resource.data.status == 'pending') || isStaff();
+      allow delete: if isStaff();
+    }
+    match /notifications/{id} {
+      allow read: if signedIn() && resource.data.userId == request.auth.uid;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && unchanged(['type', 'title', 'body', 'data', 'userId']);
+      allow write: if false;
+    }
+    match /newsletterSubscriptions/{id} {
+      allow create: if true; // spam rate-limit via App Check (Phase 3+)
+      allow read, update, delete: if isAdmin();
+    }
+    match /destinationCompliance/{id} {
+      allow read: if resource.data.enabled == true;
+      allow write: if isAdmin();
+    }
+    match /businessSettings/{id} {
+      allow read: if resource.data.isPublic == true;
+      allow write: if role('superAdmin');
+    }
+    match /auditLogs/{id} {
+      allow read: if isStaff();
+      allow write: if false;
+    }
+
+    // ---------- default deny ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

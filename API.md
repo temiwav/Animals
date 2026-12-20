@@ -1,42 +1,38 @@
-# PawMart — API Surface
+# PawMart — API Surface (Firebase)
 
-## A. Data API (PostgREST, RLS-governed)
+Two interfaces: direct Firestore reads (rule-gated) and callable Cloud
+Functions for trusted operations.
 
-Standard Supabase client calls against tables/views in `DATABASE.md`:
+## A. Firestore reads (client, rule-governed)
 
-| Resource | Notes |
+| Resource | Access |
 | --- | --- |
-| `animal_listings` (view) | Storefront browse; filters: `category_id`, `breed_id`, `gender`, `size_class`, `price` range, `status`, discounted (`original_price > price`), full-text on `name`/`animal_code`/`breed.name`. Sort: `price`, `created_at`. |
-| `animals` (detail) | Single row by id/`animal_code`; RLS limits columns for anon users (no `created_by`, internal notes). |
-| `breeds`, `animal_categories` | Public read; write = staff only. |
-| `carts`, `cart_items` | Owner or guest session token only. |
-| `wishlists`, `wishlist_items` | Owner only. |
-| `orders`, `order_items` | Owner read; staff read per role; no client writes. |
-| `addresses` | Owner CRUD. |
-| `reviews` | Public read of `approved`; owner write `pending`. |
-| `notifications` | Owner read/update `read_at`. |
-| `medical_records`, `medical_documents` | Customer sees `customer_visible` verified docs for animals they purchased (or public summaries); vets/staff see per role. |
+| `animals` | public read where `published && status∈[available,reserved,sold]`; staff read all |
+| `animals/{id}/images` | public read |
+| `breeds`, `animalCategories` | public read where `active`; admin write |
+| `users/{uid}/{addresses,wishlist,cart,notifications}` | owner only |
+| `orders`, `payments`, `deliveries` | owner by `customerId`, or staff |
+| `medicalRecords` | summary public; `documents` staff or verified purchaser |
+| `businessSettings` (`isPublic`), `destinationCompliance`, `discounts`, `coupons` | public read of active/enabled rows |
+| `reviews` | public read of `approved` |
 
-## B. Edge Functions (`/functions/v1/*`)
+Frontend services: `services/catalogue.ts` (`fetchAnimals`, `fetchAnimal`,
+`fetchBreeds`, `subscribeNewsletter`) + hooks `useAnimals`, `useAnimal`,
+`useBreeds` (TanStack Query, 60s staleTime).
 
-| Function | Auth | Purpose |
-| --- | --- | --- |
-| `create-order` | user | Validate cart, prices, discounts, compliance; create order + reservations atomically. Returns order id + payment init payload. |
-| `bachs-initiate` | user | Create Bachs hosted checkout for an order (full or commitment fee). Idempotent by `order_id` + amount. |
-| `bachs-webhook` | signature | Verify webhook signature → upsert `webhook_events` → update payment/order/transaction → enqueue email. |
-| `pod-confirm` | staff (`delivery_manager`+) | Record balance collection on delivery. |
-| `medical-sign-url` | authorised | Issue short-lived signed URL for a private medical document. |
-| `verify-medical` | `veterinarian`, `super_admin` | Transition document/record status + audit log. |
-| `reservation-sweep` | cron (service key) | Release expired reservations, restore `available`. |
-| `send-email` | internal | Render branded template → Resend; records `notifications`. |
-| `admin-*` mutations | role-gated | Inventory/breed/discount/user-role writes go through functions for audit logging. |
+## B. Callable functions (`functions/` — see docs/FIREBASE_FUNCTIONS.md)
+
+`reserveAnimal`, `releaseReservation`, `createOrder`, `cancelOrder`,
+`verifyMedicalRecord`, `generateMedicalDocumentAccess`, `calculateDiscount`,
+`assignStaffRole`; scheduled `expireReservations`.
+
+Client usage: `services/orders.ts` wraps `httpsCallable` with typed
+request/response. All functions enforce auth + role via custom claims.
 
 ## C. Conventions
 
-- Errors: `{ error: { code, message } }` with HTTP 4xx/5xx; never leak internals.
-- All amounts in smallest-major units (numeric 12,2) + ISO currency.
-- Idempotency: `payments.reference` unique; `webhook_events.event_id` unique;
-  client sends `Idempotency-Key` on `create-order`.
-- Rate limiting: edge-level on `bachs-initiate`, `create-order`, auth-adjacent
-  endpoints.
-- Versioning: function names stable; breaking changes → `/v2/` path.
+- Money: integer cents; `currency` on every priced document.
+- Errors: `HttpsError` codes; client displays generic message, logs detail.
+- Idempotency: `createOrder.idempotencyKey`; webhook dedupe `webhookEvents`.
+- Pagination: `limit` + cursor (`startAfter`) on catalogue queries — UI adds
+  "load more" in Phase 4 polish; current pages fetch ≤100 docs.

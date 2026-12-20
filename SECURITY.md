@@ -1,34 +1,31 @@
-# PawMart — Security Architecture
+# PawMart — Security Architecture (Firebase)
+
+Authoritative details: `docs/FIREBASE_SECURITY.md`, `firestore.rules`,
+`storage.rules`, `functions/src/helpers.ts`.
 
 ## Principles
 
-- **RLS everywhere**: every table has policies; deny-by-default. anon/authenticated
-  read only public catalogue slices; all commerce writes via Edge Functions.
-- **Server-side authorisation**: role checks in functions + RLS `has_role()`.
-- **No secrets client-side**: `service_role`, Bachs secret/webhook secret,
-  Resend key, Google server key — Supabase/Vercel env only. Browser gets anon
-  key + restricted Google Maps key (HTTP referrer + API restrictions).
-- **Signed URLs** for private medical docs; short TTL.
-- **Webhook verification**: Bachs signature check; dedupe via `webhook_events`.
-- **Idempotency** on order creation and payment initiation.
-- **Audit logging**: `audit_logs` on all privileged mutations (role grants,
-  medical verification, price edits, refunds, manual order status changes).
-- **Input validation**: Zod schemas shared between client forms and functions.
-- **Rate limiting**: edge middleware on payment/order/auth endpoints; Supabase
-  built-in auth limits.
-- **Upload safety**: allowlist MIME/ext, size caps, randomised storage paths.
-- **PII minimisation**: addresses snapshot onto order; access owner-scoped.
-- **Transport**: HTTPS only; HSTS via Vercel; CSP/helmet-equivalent headers in
-  `vercel.json`.
+- **Deny by default** — explicit allow rules only, in both Firestore and Storage.
+- **Roles in Auth custom claims**, set only by `assignStaffRole` (superAdmin).
+  Role data never lives in user-editable profile documents.
+- **No client writes** to orders, payments, reservations, transactions,
+  deliveries, webhooks, audit logs — Cloud Functions (Admin SDK) only, each
+  re-verifying auth/role/inputs.
+- **Money = integer cents**, all pricing/discount math server-side.
+- **Private medical docs** — `medical-docs/` path, vet/admin direct access,
+  customers via audited 5-min signed URLs after purchase + verification checks.
+- **Audit logging** on every privileged mutation.
+- **Idempotency** — `createOrder` key; `webhookEvents` doc-id dedupe.
+- **Upload validation** — MIME allowlists + size caps in storage.rules.
+- **Secrets** — web config vars are public-by-design; all real secrets live in
+  Functions secrets / Secret Manager. Never in repo or client bundle.
+- **App Check** recommended for production (see FIREBASE_SETUP checklist).
 
 ## Threat notes
 
-- Guest-cart hijack mitigated by unguessable `session_token` (uuid) not cookies alone.
-- Animal double-sale prevented by unique active-reservation index + transaction.
-- Webhook replay prevented by `event_id` uniqueness + timestamp tolerance.
-- Privilege escalation prevented by `user_roles` writes requiring `super_admin`
-  via function (no direct table write).
-
-## Secrets inventory
-
-See `docs/CREDENTIALS.md` for required keys and who provides them.
+- Double-sale prevented transactionally (status transition + active-reservation
+  check in the same `runTransaction`).
+- Privilege escalation blocked at both layers: rules (`unchanged` guard) and
+  function-side `requireRole` on claims.
+- Signed-URL issuance is audited (`access_medical_doc` events).
+- Replay resistance: webhook `eventId` doc ids + function idempotency.

@@ -1,32 +1,31 @@
-# PawMart — Deployment
+# PawMart — Deployment (Firebase)
 
 ## Targets
 
-- **Frontend**: Vercel (Vite SPA). `vercel.json` rewrites → SPA fallback, security
-  headers, asset caching.
-- **Backend**: Supabase project — migrations via `supabase db push` /
-  `supabase migration up` in CI; Edge Functions via `supabase functions deploy`.
-- **Cron**: `reservation-sweep` scheduled in Supabase (pg_cron/net) e.g. every 15 min.
+- **Frontend**: Firebase Hosting site `animal-global` (`firebase deploy --only hosting`;
+  `firebase.json` rewrites → SPA fallback). Vercel remains an alternative —
+  `vercel.json` is kept for that path.
+- **Backend**: `firebase deploy --only firestore:rules,firestore:indexes,storage,functions`.
+- **Scheduled jobs**: `expireReservations` (Cloud Scheduler via `onSchedule`).
 
 ## Environments
 
-- `.env.local` (gitignored) for dev; Vercel env vars + `supabase secrets set` for
-  functions. Template: `.env.example`.
-- Required vars listed in `docs/CREDENTIALS.md`.
+- `.env.local` (gitignored) — `VITE_FIREBASE_*` web config + emulator toggle.
+- Functions secrets: `firebase functions:secrets:set <NAME>` (Phase 5 keys).
 
-## Pipeline (planned, Phase 7)
+## Pipeline (Phase 7)
 
-1. PR → lint + typecheck + Vitest (+ deno test for functions).
-2. Migrations applied to staging Supabase project; Playwright e2e against preview.
-3. Merge → Vercel production deploy + `supabase db push` (migration-gated).
-4. Post-deploy smoke: homepage, animal detail, checkout initiation (sandbox).
+1. `npm run typecheck && npm test && npm run build`
+2. `cd functions && npm run build`
+3. `firebase deploy` (rules first, then functions, then hosting)
+4. Smoke: homepage → animal detail → (Phase 4+) checkout.
 
 ## Rollback
 
-- Vercel instant rollback; DB migrations are forward-only — write reversible
-  migrations (paired down notes in each migration header).
+- Hosting: Firebase Console → Hosting → release history → rollback.
+- Rules/functions: redeploy previous git tag.
 
-## Domain & email
+## Manual console steps
 
-- Custom domain on Vercel; Resend domain verification (SPF/DKIM) before
-  production emails.
+Firestore API enablement, database creation, Auth providers, App Check,
+Blaze billing — all listed in `docs/FIREBASE_SETUP.md`.

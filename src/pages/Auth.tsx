@@ -13,7 +13,7 @@ function AuthShell({ title, sub, children }: { title: string; sub: string; child
           <h1 className="font-display mt-5 text-center text-2xl font-semibold">{title}</h1>
           <p className="mt-1 text-center text-sm text-ink/55">{sub}</p>
           <Badge tone="outline" className="mx-auto mt-3 flex w-fit items-center gap-1 normal-case">
-            <Info className="h-3 w-3" /> UI demo — Supabase Auth connects in Phase 3
+            <Info className="h-3 w-3" /> UI demo — Firebase Auth connects in Phase 3
           </Badge>
           <div className="mt-6">{children}</div>
         </div>

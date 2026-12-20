@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { isSupabaseConfigured } from '@/lib/supabase'
+import { isFirebaseConfigured } from '@/lib/firebase/config'
 import { fetchAnimals, fetchAnimal, fetchBreeds, type AnimalFilters } from '@/services/catalogue'
 import { animals as demoAnimals } from '@/data/animals'
 import { breeds as demoBreeds } from '@/data/breeds'
 import type { Animal, Breed } from '@/types'
 
 /**
- * Catalogue hooks. When Supabase is configured they hit the live backend;
+ * Catalogue hooks. When Firebase is configured they hit the live backend;
  * otherwise they serve the clearly-labelled Phase-1 demo dataset so the UI
  * remains usable. `isDemo` tells the UI which source is active.
  */
@@ -26,10 +26,10 @@ export function useAnimals(f: AnimalFilters = {}) {
   const query = useQuery({
     queryKey: ['animals', f],
     queryFn: () => fetchAnimals(f),
-    enabled: isSupabaseConfigured,
+    enabled: isFirebaseConfigured,
     staleTime: 60_000,
   })
-  if (!isSupabaseConfigured) {
+  if (!isFirebaseConfigured) {
     return { data: applyFilters(demoAnimals, f), isLoading: false, error: null, isDemo: true as const }
   }
   return { data: query.data ?? [], isLoading: query.isLoading, error: query.error, isDemo: false as const }
@@ -39,10 +39,10 @@ export function useAnimal(code: string | undefined) {
   const query = useQuery({
     queryKey: ['animal', code],
     queryFn: () => fetchAnimal(code!),
-    enabled: isSupabaseConfigured && !!code,
+    enabled: isFirebaseConfigured && !!code,
     staleTime: 60_000,
   })
-  if (!isSupabaseConfigured) {
+  if (!isFirebaseConfigured) {
     return { data: demoAnimals.find((a) => a.id === code) ?? null, isLoading: false, error: null, isDemo: true as const }
   }
   return { data: query.data ?? null, isLoading: query.isLoading, error: query.error, isDemo: false as const }
@@ -52,9 +52,9 @@ export function useBreeds(): { data: Breed[]; isLoading: boolean; error: unknown
   const query = useQuery({
     queryKey: ['breeds'],
     queryFn: fetchBreeds,
-    enabled: isSupabaseConfigured,
+    enabled: isFirebaseConfigured,
     staleTime: 5 * 60_000,
   })
-  if (!isSupabaseConfigured) return { data: demoBreeds, isLoading: false, error: null, isDemo: true }
+  if (!isFirebaseConfigured) return { data: demoBreeds, isLoading: false, error: null, isDemo: true }
   return { data: query.data ?? [], isLoading: query.isLoading, error: query.error, isDemo: false }
 }
