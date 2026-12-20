@@ -29,6 +29,22 @@ const Register = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.Reg
 const ForgotPassword = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.ForgotPassword })))
 const ResetPassword = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.ResetPassword })))
 const VerifyEmail = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.VerifyEmail })))
+const AdminLayout = lazy(() => import('@/components/admin/AdminLayout'))
+const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard'))
+const AnimalsAdmin = lazy(() => import('@/pages/admin/AnimalsAdmin'))
+const AnimalForm = lazy(() => import('@/pages/admin/AnimalForm'))
+const BreedsAdmin = lazy(() => import('@/pages/admin/BreedsAdmin'))
+const CategoriesAdmin = lazy(() => import('@/pages/admin/CategoriesAdmin'))
+const MedicalAdmin = lazy(() => import('@/pages/admin/MedicalAdmin'))
+const CustomersAdmin = lazy(() => import('@/pages/admin/CustomersAdmin'))
+const OrdersAdmin = lazy(() => import('@/pages/admin/OrdersAdmin'))
+const PaymentsAdmin = lazy(() => import('@/pages/admin/PaymentsAdmin'))
+const DeliveriesAdmin = lazy(() => import('@/pages/admin/DeliveriesAdmin'))
+const PromotionsAdmin = lazy(() => import('@/pages/admin/PromotionsAdmin'))
+const ReviewsAdmin = lazy(() => import('@/pages/admin/ReviewsAdmin'))
+const SettingsAdmin = lazy(() => import('@/pages/admin/SettingsAdmin'))
+const StaffAdmin = lazy(() => import('@/pages/admin/StaffAdmin'))
+const ActivityAdmin = lazy(() => import('@/pages/admin/ActivityAdmin'))
 
 const Fallback = (
   <div className="container-paw flex min-h-[40vh] items-center justify-center">
@@ -65,6 +81,28 @@ const router = createBrowserRouter([
       { path: '/about', element: S(<About />) },
       { path: '/contact', element: S(<Contact />) },
       { path: '*', element: S(<NotFound />) },
+    ],
+  },
+  {
+    path: '/admin',
+    element: S(<AdminLayout />),
+    children: [
+      { index: true, element: <AdminDashboard /> },
+      { path: 'animals', element: <AnimalsAdmin /> },
+      { path: 'animals/new', element: <AnimalForm /> },
+      { path: 'animals/:id', element: <AnimalForm /> },
+      { path: 'breeds', element: <BreedsAdmin /> },
+      { path: 'categories', element: <CategoriesAdmin /> },
+      { path: 'medical', element: <MedicalAdmin /> },
+      { path: 'customers', element: <CustomersAdmin /> },
+      { path: 'orders', element: <OrdersAdmin /> },
+      { path: 'payments', element: <PaymentsAdmin /> },
+      { path: 'deliveries', element: <DeliveriesAdmin /> },
+      { path: 'promotions', element: <PromotionsAdmin /> },
+      { path: 'reviews', element: <ReviewsAdmin /> },
+      { path: 'settings', element: <SettingsAdmin /> },
+      { path: 'staff', element: <StaffAdmin /> },
+      { path: 'activity', element: <ActivityAdmin /> },
     ],
   },
 ])

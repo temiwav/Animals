@@ -154,3 +154,36 @@ All notable changes to this project will be documented in this file.
 ### Notes
 - Code-complete and unit-tested; **not deployed**, no live/sandbox transaction
   verified — requires worker deploy + Bachs sandbox keys (owner).
+
+## Phase 6 — Admin dashboard & complete animal management
+
+### Added
+- `/admin` section (lazy): role-gated sidebar + 14 sections — Overview (live
+  Firestore counts + revenue), Animals (search/filter, publish/featured toggles,
+  guarded delete), full Animal form + image manager (library picker from 22
+  licensed bundled images, optional Cloudinary upload), Breeds, Categories,
+  Medical Records (create pending_review; verify/reject via Worker, role-gated),
+  Customers (+ order history), Orders (items, POD split, status transitions via
+  `adminUpdateOrderStatus`), Payments (transactions + refund via Bachs),
+  Deliveries (via `adminSaveDelivery`), Promotions, Reviews moderation,
+  Business Settings, Staff role assignment, Activity logs.
+- `api/src/admin.js` — `adminUpdateOrderStatus` (forward-only transitions,
+  cancels release reservations), `adminSaveDelivery`.
+- `src/services/admin.ts`, `src/services/images.ts`,
+  `src/data/imageInventory.ts` (22-file licensed inventory),
+  `src/contexts/AuthContext.tsx` staff claims (`hasRole`, `isStaff`).
+- `scripts/grant-admin.mjs` (OAuth claim grant — no Blaze needed),
+  `scripts/reconcile-demo.mjs` (catalogue/image reconciliation report).
+- `veterinaryProviders` rules; staff claim plumbing.
+
+### Fixed
+- Local demo cats were created by the dog factory → wrong `category`; now
+  derived from ID prefix (`-C-` → cat).
+- Admin code reconciled to live schema field names (`categorySlug`, `size`,
+  `primaryImage`, `primary` on image subdocs).
+
+### Notes
+- Admin UI uses claim-gated direct Firestore (staff reads, admin writes);
+  orders/deliveries/roles/refunds still go through the Worker.
+- 47/47 tests pass; rules deployed. Cloudinary upload needs owner env vars;
+  private medical-doc storage still blocked (no free private store verified).

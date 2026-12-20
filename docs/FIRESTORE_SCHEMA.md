@@ -98,3 +98,21 @@ around access patterns, not joins. Money is stored as **integer cents**
   orphaned subcollection docs are cleaned by `cancelOrder`/`expireReservations`.
 - Retention: `webhookEvents`, `auditLogs` retained indefinitely (export to BigQuery
   later); expired reservations may be purged by a scheduled job in Phase 6.
+
+## Phase 6 additions
+
+- `veterinaryProviders/{id}` — clinic/vet details; staff read, vet/admin write.
+- `transactions/{id}` — Bachs payment transactions (Phase 5): reference,
+  orderId/orderCode, customerId, checkoutId, chargeId, amountCents, currency,
+  kind (full|pod_commitment), status, timestamps. Rules: owner get, staff list.
+- `animals/{id}/images/{imageId}` — image metadata (url, alt, caption,
+  sortOrder, primary, source, attribution/licence, dimensions).
+- `animals` canonical fields: categorySlug ('dogs'|'cats'), breedId/breedSlug/
+  breedName, priceCents, discountCents, status, published, featured, size,
+  primaryImage, medicalVerificationStatus, adminNotes, isDemo.
+- `deliveries/{id}` — orderId/orderCode, customerId, courier fields,
+  status (pending→assigned→dispatched→in_transit→delivered|failed|cancelled).
+  Written only via `adminSaveDelivery` (Worker).
+- `businessSettings/{id}` — deliveryFees, podCommitmentPct, storeInfo,
+  announcementMessage; public read only when isPublic, write superAdmin only.
+- `auditLogs` — immutable; written by backend only, staff read.

@@ -21,6 +21,8 @@ Two separate configuration surfaces. **Never mix them.**
 | `VITE_FIREBASE_MEASUREMENT_ID` | Analytics | Public | Optional | `G-EGF0HNQJ4Z` |
 | `VITE_API_BASE_URL` | Trusted API base | Public | Yes (orders/coupons) | Worker URL, e.g. `https://pawmart-api.<account>.workers.dev` |
 | `VITE_GOOGLE_MAPS_API_KEY` | Maps autocomplete | Public (restrict by HTTP referrer!) | Optional | Google Cloud Console → Credentials |
+| `VITE_CLOUDINARY_CLOUD_NAME` | Admin image uploads | Public | Optional | cloudinary.com console |
+| `VITE_CLOUDINARY_UPLOAD_PRESET` | Unsigned upload preset | Public (unsigned by design) | Optional | Cloudinary → Settings → Upload presets |
 | `VITE_USE_FIREBASE_EMULATOR` | Emulator flag | Public | No (dev only) | `true`/`false` |
 
 Local dev: copy `.env.example` → `.env.local`. Production: same names in the

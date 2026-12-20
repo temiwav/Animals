@@ -9,6 +9,7 @@ import {
   generateMedicalDocumentAccess, assignStaffRole,
 } from './handlers.js'
 import { initializePayment, verifyPayment, getPaymentStatus, bachsWebhook, refundPayment } from './payments.js'
+import { adminUpdateOrderStatus, adminSaveDelivery } from './admin.js'
 
 const ROUTES = {
   'POST /reserveAnimal': reserveAnimal,
@@ -23,6 +24,8 @@ const ROUTES = {
   'POST /verifyPayment': verifyPayment,
   'POST /getPaymentStatus': getPaymentStatus,
   'POST /refundPayment': refundPayment,
+  'POST /adminUpdateOrderStatus': adminUpdateOrderStatus,
+  'POST /adminSaveDelivery': adminSaveDelivery,
 }
 
 const ALLOWED_ORIGINS = (env) =>

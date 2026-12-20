@@ -194,6 +194,10 @@ service cloud.firestore {
       allow read: if isStaff();
       allow write: if false;
     }
+    match /veterinaryProviders/{id} {
+      allow read: if isStaff();
+      allow write: if isVetOrAdmin();
+    }
 
     // ---------- default deny ----------
     match /{document=**} {

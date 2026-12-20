@@ -1,28 +1,56 @@
 # Image Manifest
 
-All animal listing images are served from `public/images/` — no hotlinking.
+All animal listing images are served from `public/images/` — no hotlinking, no
+external URLs. Machine-readable inventory: `src/data/imageInventory.ts`
+(validated by `src/lib/admin.test.ts` — every path must exist).
 
-## Phase 4.1 additions (Unsplash License — free for commercial use, no attribution required, attribution kept anyway)
+## Inventory (22 files)
 
-| File | Breed shown | Photographer | Source |
+| File | Species | Breed | Attribution / licence |
 |---|---|---|---|
-| `public/images/cat-russian-blue.jpg` | Russian Blue | Milada Vigerova (@milada_vigerova) | https://unsplash.com/photos/0TPAlZ87mzk |
-| `public/images/cat-abyssinian.jpg` | Abyssinian (ticked tabby representative) | Vidak (@vidak) | https://unsplash.com/photos/Cp-VMtmBAL8 |
+| dog-retriever-golden.jpg | dog | Golden Retriever | PawMart curated stock (Phase 1) |
+| dog-retriever-golden-2.jpg | dog | Golden Retriever | PawMart curated stock (Phase 1) |
+| dog-retriever-golden-3.jpg | dog | Golden Retriever | PawMart curated stock (Phase 1) |
+| dog-german-shepherd.jpg | dog | German Shepherd | PawMart curated stock (Phase 1) |
+| dog-bulldog-french.jpg | dog | French Bulldog | PawMart curated stock (Phase 1) |
+| dog-labrador.jpg | dog | Labrador Retriever | PawMart curated stock (Phase 1) |
+| dog-husky.jpg | dog | Siberian Husky | PawMart curated stock (Phase 1) |
+| dog-beagle.jpg | dog | Beagle | PawMart curated stock (Phase 1) |
+| dog-dachshund.jpg | dog | Dachshund | PawMart curated stock (Phase 1) |
+| dog-poodle-standard.jpg | dog | Poodle | PawMart curated stock (Phase 1) |
+| dog-shihtzu.jpg | dog | Shih Tzu | PawMart curated stock (Phase 1) |
+| dog-rottweiler.jpg | dog | Rottweiler | PawMart curated stock (Phase 1) |
+| cat-persian.jpg | cat | Persian | PawMart curated stock (Phase 1) |
+| cat-british-shorthair.jpg | cat | British Shorthair | PawMart curated stock (Phase 1) |
+| cat-maine-coon.jpg | cat | Maine Coon | PawMart curated stock (Phase 1) |
+| cat-siamese.jpg | cat | Siamese | PawMart curated stock (Phase 1) |
+| cat-bengal.jpg | cat | Bengal | PawMart curated stock (Phase 1) |
+| cat-ragdoll.jpg | cat | Ragdoll | PawMart curated stock (Phase 1) |
+| cat-scottish-fold.jpg | cat | Scottish Fold | PawMart curated stock (Phase 1) |
+| cat-sphynx.jpg | cat | Sphynx | PawMart curated stock (Phase 1) |
+| cat-russian-blue.jpg | cat | Russian Blue | Milada Vigerova, Unsplash (unsplash.com/photos/0TPAlZ87mzk) — Unsplash License |
+| cat-abyssinian.jpg | cat | Abyssinian (representative) | Vidak, Unsplash (unsplash.com/photos/Cp-VMtmBAL8) — Unsplash License |
 
-Downloaded 2026-12-20, resized to ≤900px, JPEG.
+## Metadata in Firestore
 
-## Phase 1 images (pre-existing)
+Per-animal image metadata lives in `animals/{id}/images/{imageId}`:
+`url`, `alt`, `caption`, `sortOrder`, `primary`, `source` (`library`|`cloudinary`),
+`attribution`, `licence`, `width`, `height`, `bytes`, `format`, `updatedAt`.
+The flat `animals/{id}.primaryImage` field is kept in sync for the catalogue.
 
-`dog-*.jpg`, `cat-*.jpg` in `public/images/` — licensed stock/AI-generated
-assets curated in Phase 1; no external hotlinks. If the provenance of a
-specific file needs re-verification, re-download from the original licence
-source and update this manifest.
+## Staff uploads
+
+Optional **Cloudinary unsigned uploads** (free tier — verify current limits on
+their site; no card required at time of writing). Configure:
+
+- `VITE_CLOUDINARY_CLOUD_NAME`
+- `VITE_CLOUDINARY_UPLOAD_PRESET` (unsigned preset, JPEG/PNG/WebP ≤ 8 MB, folder `pawmart/animals/`)
+
+Without these, the admin image manager offers the licensed library picker only.
 
 ## Rules for future images
 
-- Staff uploads for animal listings are admin-only (planned: Cloudinary free
-  tier for public images — 25 GB/25 credits/month, commercial use allowed,
-  no card required; signed uploads via the backend).
-- **Never** place medical records, identity docs or customer files on public
-  image hosting. Private medical documents remain disabled until a private
-  object store is provisioned (Firebase Storage requires Blaze).
+- Public listing images only — **never** medical records, identity docs or
+  customer files on public image hosting.
+- Private medical documents remain disabled until a private object store is
+  provisioned (Firebase Storage requires Blaze).

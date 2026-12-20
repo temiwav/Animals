@@ -10,7 +10,7 @@
 | 4.1 | Zero-cost backend + 20+ demo animals | ✅ Implemented | Cloudflare Worker API (`api/`) replaces Cloud Functions path (JWT/JWKS auth, Firestore REST transactions, cron expiry); 21 local demo animals + 20 live `DEMO-*` seeded; env template + docs. Worker needs `wrangler deploy` by owner |
 | 5 | Bachs payments & finance | ✅ Implemented (not deployed) | Worker endpoints: initializePayment, verifyPayment, getPaymentStatus, webhook (HMAC-verified), refundPayment; transactions collection; hosted-checkout redirect + return page; POD commitment via Bachs. Needs worker deploy + Bachs secrets; no sandbox txn verified yet |
 | 6 | Admin & veterinary dashboards | ⬜ | — |
-| 6 | Admin & veterinary dashboards | ⬜ | — |
+| 6 | Admin & veterinary dashboards | ✅ Implemented | `/admin` role-gated dashboard: live stats, animals/breeds/categories CRUD, image manager (library + Cloudinary opt), medical records + verify workflow, customers, orders (status transitions), payments/refunds, deliveries, promotions, reviews, settings, staff roles, audit logs. Needs staff claim (`scripts/grant-admin.mjs`) + deployed worker for order/delivery writes |
 | 7 | QA, security audit, production deploy | ⬜ | — |
 
 ## Phase 0 notes
