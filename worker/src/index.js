@@ -13,6 +13,7 @@ import { adminUpdateOrderStatus, adminSaveDelivery } from './admin.js'
 import { getImageUploadSignature, getMedicalUploadSignature, generateMedicalDocumentAccess, registerMedicalDocument, listSharedMedicalDocuments } from './media.js'
 import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail } from './integrations.js'
 import { generateAnimalListing } from './ai.js'
+import { setIntegrationSecret, withSecrets } from './secrets.js'
 
 const ROUTES = {
   'POST /reserveAnimal': reserveAnimal,
@@ -37,6 +38,7 @@ const ROUTES = {
   'POST /testIntegration': testIntegration,
   'POST /setBachsEnvironment': setBachsEnvironment,
   'POST /sendTestEmail': sendTestEmail,
+  'POST /setIntegrationSecret': setIntegrationSecret,
   'POST /generateAnimalListing': generateAnimalListing,
 }
 
@@ -81,7 +83,7 @@ export default {
 
     // Bachs webhook — HMAC-authenticated, no Firebase token. Reads raw body.
     if (request.method === 'POST' && (path === '/webhooks/bachs' || url.pathname === '/webhooks/bachs')) {
-      return bachsWebhook(request, env)
+      return bachsWebhook(request, await withSecrets(env))
     }
 
     const handler = ROUTES[`${request.method} ${path}`] ?? ROUTES[`${request.method} ${url.pathname}`]
@@ -96,7 +98,7 @@ export default {
       if (!token) throw new ApiError(401, 'Sign in required.')
       const auth = await verifyIdToken(token, env)
       const body = await request.json().catch(() => ({}))
-      const result = await handler(env, auth, body)
+      const result = await handler(await withSecrets(env), auth, body)
       return json({ result }, 200, cors)
     } catch (e) {
       const status = e.status ?? (e instanceof ApiError ? e.status : 500)

@@ -75,12 +75,24 @@ export async function generateAnimalListing(env, auth, body) {
     })
     let res = await post(true)
     if (res.status === 400) res = await post(false) // provider without response_format
+    if (res.status === 401) {
+      throw new ApiError(502, 'AI API key was rejected — replace AI_API_KEY in Integrations.')
+    }
+    if (res.status === 403) {
+      throw new ApiError(502, 'AI provider denied access — enable the Generative Language API for this key and check key restrictions/model access.')
+    }
+    if (res.status === 404) {
+      throw new ApiError(502, `AI model "${model}" not found — set AI_MODEL to a supported model.`)
+    }
     if (res.status === 429) {
       throw new ApiError(503, 'AI quota exhausted — create the listing manually or retry later. The form works fine without AI.')
     }
     if (!res.ok) throw new ApiError(502, `AI provider error ${res.status}`)
     const data = await res.json()
     text = data.choices?.[0]?.message?.content ?? ''
+  } catch (e) {
+    if (e?.name === 'AbortError') throw new ApiError(504, 'AI provider timed out — try again.')
+    throw e
   } finally { clearTimeout(timer) }
   lastGen.set(auth.uid, Date.now())
 

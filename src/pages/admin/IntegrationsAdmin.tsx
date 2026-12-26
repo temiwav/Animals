@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, XCircle, Loader2, RefreshCw, AlertTriangle } from 'lucide-react'
-import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail, type IntegrationStatus } from '@/services/integrations'
+import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail, setIntegrationSecret, type IntegrationStatus } from '@/services/integrations'
 import { isApiConfigured } from '@/services/api'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { Button } from '@/components/ui'
@@ -20,6 +20,41 @@ function Row({ label, value, ok }: { label: string; value: React.ReactNode; ok?:
     <div className="flex items-center justify-between gap-3 border-b border-ink/5 py-2 text-sm last:border-0">
       <span className="text-ink/60">{label}</span>
       <span className="flex items-center gap-2 font-medium">{ok !== undefined && <StatusDot ok={ok} />}{value}</span>
+    </div>
+  )
+}
+
+// Masked write-only credential input — value goes straight to the Worker's
+// setIntegrationSecret endpoint (stored in the service-role-only app_secrets
+// table). Never displays or retrieves the stored value; blank submits are
+// ignored so existing secrets can't be wiped accidentally.
+function SecretField({ name, label, onSaved }: { name: string; label: string; onSaved: (msg: string) => void }) {
+  const [v, setV] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [e, setE] = useState<string | null>(null)
+  const save = async () => {
+    if (!v.trim()) return
+    setBusy(true); setE(null)
+    try {
+      await setIntegrationSecret(name, v.trim())
+      setV('')
+      onSaved(`${label} saved.`)
+    } catch (err) { setE((err as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="flex items-center justify-between gap-2 border-b border-ink/5 py-2 text-sm last:border-0">
+      <span className="text-ink/60">{label}</span>
+      <span className="flex items-center gap-2">
+        <input
+          type="password" autoComplete="off" placeholder="••••••" value={v}
+          onChange={(ev) => setV(ev.target.value)}
+          className="w-40 rounded-lg border border-ink/15 px-2 py-1 text-xs"
+        />
+        <Button variant="ghost" size="sm" onClick={save} disabled={busy || !v.trim()}>
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Save'}
+        </Button>
+      </span>
+      {e && <p className="text-xs text-red-600">{e}</p>}
     </div>
   )
 }
@@ -59,12 +94,12 @@ export default function IntegrationsAdmin() {
   const [switching, setSwitching] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [testEmailMsg, setTestEmailMsg] = useState<string | null>(null)
 
   if (!isApiConfigured) return <ErrorBox>Worker API is not configured — set VITE_API_BASE_URL.</ErrorBox>
   if (isLoading) return <Loading />
   if (error || !data) return <ErrorBox>{(error as Error)?.message ?? 'Failed to load integration status.'}</ErrorBox>
 
-  const [testEmailMsg, setTestEmailMsg] = useState<string | null>(null)
   const sendTest = async () => {
     setTesting('test-email'); setTestEmailMsg(null); setErr(null)
     try { const r = await sendTestEmail(); setTestEmailMsg(`Test email sent to ${r.to}.`) }
@@ -107,6 +142,8 @@ export default function IntegrationsAdmin() {
           <Row label="Base URL" value={b.baseUrl ?? '—'} ok={Boolean(b.baseUrl)} />
           <Row label="Live credentials" value={b.liveCredentials} ok={b.liveCredentials === 'configured'} />
           <Row label="Webhook endpoint" value={WEBHOOK_URL ?? 'deploy Worker first'} ok={Boolean(WEBHOOK_URL)} />
+          <SecretField name="BACHS_API_KEY" label={`API key (${b.environment}) — update`} onSaved={(m) => { setNotice(m); void refetch() }} />
+          <SecretField name="BACHS_WEBHOOK_SECRET" label="Webhook secret — update" onSaved={(m) => { setNotice(m); void refetch() }} />
           <Row label="Last webhook" value={b.lastWebhook ? `${b.lastWebhook.type} · ${new Date(b.lastWebhook.receivedAt).toLocaleString()}` : 'none received'} ok={null} />
           <Row label="Last successful payment" value={b.lastPayment ? `${b.lastPayment.reference} · ${(b.lastPayment.amountCents / 100).toFixed(2)} ${b.lastPayment.currency}` : 'none'} ok={b.lastPayment ? true : null} />
           <Row label="Last failed payment" value={b.lastFailedPayment ? `${b.lastFailedPayment.reference} · ${new Date(b.lastFailedPayment.updatedAt).toLocaleString()}` : 'none'} ok={null} />
@@ -124,6 +161,9 @@ export default function IntegrationsAdmin() {
           <Row label="Cloud name" value={data.cloudinary.cloudName ?? '—'} ok={Boolean(data.cloudinary.cloudName)} />
           <Row label="API key" value={data.cloudinary.apiKey} ok={data.cloudinary.apiKey === 'configured'} />
           <Row label="API secret" value={data.cloudinary.apiSecret} ok={data.cloudinary.apiSecret === 'configured'} />
+          <SecretField name="CLOUDINARY_CLOUD_NAME" label="Cloud name — update" onSaved={(m) => { setNotice(m); void refetch() }} />
+          <SecretField name="CLOUDINARY_API_KEY" label="API key — update" onSaved={(m) => { setNotice(m); void refetch() }} />
+          <SecretField name="CLOUDINARY_API_SECRET" label="API secret — update" onSaved={(m) => { setNotice(m); void refetch() }} />
           <p className="mt-3 text-xs text-ink/50">Public animal images use worker-signed uploads; veterinary documents use authenticated (private) delivery with expiring signed URLs.</p>
         </IntegrationCard>
 
@@ -139,7 +179,9 @@ export default function IntegrationsAdmin() {
           <Row label="App base URL" value={data.email.appBaseUrl ?? '—'} ok={Boolean(data.email.appBaseUrl)} />
           <Row label="Last sent" value={data.email.lastSent ? `${data.email.lastSent.kind} · ${new Date(data.email.lastSent.sentAt).toLocaleString()}` : 'none'} ok={data.email.lastSent ? true : null} />
           <Row label="Last failure" value={data.email.lastFailed ? `${data.email.lastFailed.kind} · ${data.email.lastFailed.error ?? ''}` : 'none'} ok={data.email.lastFailed ? false : null} />
-          <p className="mt-3 text-xs text-ink/50">{data.email.note} Set RESEND_API_KEY, RESEND_FROM_EMAIL, RESEND_FROM_NAME and APP_BASE_URL as Worker secrets — never in VITE_* variables.</p>
+          <SecretField name="RESEND_API_KEY" label="API key — update" onSaved={(m) => { setNotice(m); void refetch() }} />
+          <SecretField name="RESEND_FROM_EMAIL" label="From email — update" onSaved={(m) => { setNotice(m); void refetch() }} />
+          <p className="mt-3 text-xs text-ink/50">{data.email.note} Update credentials above, or set them as Worker secrets via wrangler — never in VITE_* variables.</p>
           <Button variant="ghost" size="sm" className="mt-2" onClick={sendTest} disabled={testing === 'test-email' || !data.email.configured}>
             {testing === 'test-email' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Send test email to me
           </Button>
@@ -150,6 +192,8 @@ export default function IntegrationsAdmin() {
           <IntegrationCard title="AI — Listing generator">
             <Row label="API key (Worker secret)" value={data.ai.configured ? 'configured' : 'missing'} ok={data.ai.configured} />
             <Row label="Model" value={data.ai.model} ok={null} />
+            <SecretField name="AI_API_KEY" label="API key — update" onSaved={(m) => { setNotice(m); void refetch() }} />
+            <SecretField name="AI_MODEL" label="Model — update" onSaved={(m) => { setNotice(m); void refetch() }} />
             <p className="mt-3 text-xs text-ink/50">{data.ai.note}</p>
           </IntegrationCard>
         )}

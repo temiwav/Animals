@@ -39,5 +39,11 @@ export const setBachsEnvironment = (environment: 'sandbox' | 'live') =>
     { environment, confirm: `SWITCH_TO_${environment.toUpperCase()}` },
   )
 
+export const setIntegrationSecret = (name: string, value: string) =>
+  callApi<{ name: string; value: string }, { saved: boolean; preserved?: boolean }>(
+    'setIntegrationSecret',
+    { name, value },
+  )
+
 export const sendTestEmail = () =>
   callApi<Record<string, never>, { sent: boolean; to: string }>('sendTestEmail', {})

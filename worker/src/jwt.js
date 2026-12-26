@@ -48,8 +48,11 @@ export async function verifyIdToken(token, env) {
   const ok = await crypto.subtle.verify(alg.verify, key, sigBytes(s), new TextEncoder().encode(`${h}.${p}`))
   if (!ok) throw new ApiError(401, 'Invalid token signature.')
 
-  // Staff roles → same claims shape requireRole() expects.
-  const roles = await dbList(env, 'staff_roles', `user_id=eq.${payload.sub}&select=role`).catch(() => [])
+  // Staff roles → same claims shape requireRole() expects. A failed lookup
+  // must not silently degrade to no-roles — log it (wrangler tail) so a 403
+  // here is distinguishable from a genuine non-admin user.
+  const roles = await dbList(env, 'staff_roles', `user_id=eq.${payload.sub}&select=role`)
+    .catch((e) => { console.error(`staff_roles lookup failed for uid ${payload.sub}:`, e?.message ?? e); return [] })
   const auth = { uid: payload.sub, email: payload.email ?? null }
   for (const r of roles) auth[r.role] = true
   return auth
