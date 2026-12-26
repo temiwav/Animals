@@ -182,9 +182,11 @@ export function Layout() {
             <h4 className="mb-4 font-semibold text-white">Support</h4>
             <ul className="space-y-2.5 text-sm">
               <li><Link to="/contact" className="hover:text-orange">Contact Us</Link></li>
-              <li><Link to="/contact" className="hover:text-orange">Help Centre</Link></li>
+              <li><Link to="/faq" className="hover:text-orange">Help Centre / FAQ</Link></li>
               <li><Link to="/about" className="hover:text-orange">About PawMart</Link></li>
-              <li><Link to="/about" className="hover:text-orange">Delivery Information</Link></li>
+              <li><Link to="/shipping" className="hover:text-orange">Delivery Information</Link></li>
+              <li><Link to="/privacy" className="hover:text-orange">Privacy Policy</Link></li>
+              <li><Link to="/terms" className="hover:text-orange">Terms &amp; Conditions</Link></li>
               <li><Link to="/account" className="hover:text-orange">My Account</Link></li>
             </ul>
           </div>

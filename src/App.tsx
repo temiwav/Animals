@@ -24,6 +24,10 @@ const Orders = lazy(() => import('@/pages/Orders'))
 const About = lazy(() => import('@/pages/Misc').then((m) => ({ default: m.About })))
 const Contact = lazy(() => import('@/pages/Misc').then((m) => ({ default: m.Contact })))
 const NotFound = lazy(() => import('@/pages/Misc').then((m) => ({ default: m.NotFound })))
+const FAQ = lazy(() => import('@/pages/Misc').then((m) => ({ default: m.FAQ })))
+const Shipping = lazy(() => import('@/pages/Misc').then((m) => ({ default: m.Shipping })))
+const Privacy = lazy(() => import('@/pages/Misc').then((m) => ({ default: m.Privacy })))
+const Terms = lazy(() => import('@/pages/Misc').then((m) => ({ default: m.Terms })))
 const Login = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.Login })))
 const Register = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.Register })))
 const ForgotPassword = lazy(() => import('@/pages/Auth').then((m) => ({ default: m.ForgotPassword })))
@@ -83,6 +87,10 @@ const router = createBrowserRouter([
       { path: '/medical-records', element: <Navigate to="/account" replace /> },
       { path: '/about', element: S(<About />) },
       { path: '/contact', element: S(<Contact />) },
+      { path: '/faq', element: S(<FAQ />) },
+      { path: '/shipping', element: S(<Shipping />) },
+      { path: '/privacy', element: S(<Privacy />) },
+      { path: '/terms', element: S(<Terms />) },
       { path: '*', element: S(<NotFound />) },
     ],
   },
