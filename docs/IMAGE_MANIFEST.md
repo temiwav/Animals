@@ -54,3 +54,21 @@ Without these, the admin image manager offers the licensed library picker only.
   customer files on public image hosting.
 - Private medical documents remain disabled until a private object store is
   provisioned (Firebase Storage requires Blaze).
+
+---
+
+## Breed reference images (Phase Q)
+
+`public/animals/{cats|dogs}/{breed-slug}/breed-ref-*.jpg` — 4 freely-licensed reference
+photos per breed fetched from Wikimedia Commons by `scripts/fetch-breed-images.mjs`.
+Full provenance (Commons file page, author, licence, attribution) is recorded in
+`docs/BREED_IMAGES_MANIFEST.json`. These are breed-reference images only — they must
+never be presented as photos of a specific animal for sale.
+
+## Owner-supplied animal photos (Phase Q)
+
+Extracted from `animals.zip` (Desktop). These appear to be photos of actual animals
+offered for sale — supply name/sex/age/breed per animal before publishing a listing:
+
+- `public/animals/cats/ragdoll/blue-bicolor-ragdoll/photo-01..03.jpg` — Blue Bicolor Ragdoll cat (3 photos)
+- `public/animals/cats/unclassified/pure-white-longhaired/photo-01..02.jpg` — white longhaired cat, **breed not identified** (2 photos)

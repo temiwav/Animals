@@ -24,6 +24,7 @@ export interface IntegrationStatus {
     lastFailed: { kind: string; error: string | null; createdAt: string } | null
     note: string
   }
+  ai?: { provider: string; configured: boolean; model: string; baseUrl: string; note: string }
   lastChecks: Record<string, { ok: boolean; detail: string; at: string }>
 }
 

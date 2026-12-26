@@ -145,6 +145,14 @@ export default function IntegrationsAdmin() {
           </Button>
           {testEmailMsg && <p className="mt-2 text-xs text-green">{testEmailMsg}</p>}
         </IntegrationCard>
+
+        {data.ai && (
+          <IntegrationCard title="AI — Listing generator">
+            <Row label="API key (Worker secret)" value={data.ai.configured ? 'configured' : 'missing'} ok={data.ai.configured} />
+            <Row label="Model" value={data.ai.model} ok={null} />
+            <p className="mt-3 text-xs text-ink/50">{data.ai.note}</p>
+          </IntegrationCard>
+        )}
       </div>
 
       <ConfirmDialog

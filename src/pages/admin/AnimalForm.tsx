@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Plus, Star, Trash2, ImageIcon, ArrowUp, ArrowDown, Upload } from 'lucide-react'
+import { Loader2, Plus, Star, Trash2, ImageIcon, ArrowUp, ArrowDown, Upload, Sparkles } from 'lucide-react'
 import { getAnimal, saveAnimal, createAnimal, listAdminBreeds, listAnimalImages, saveAnimalImage, deleteAnimalImage } from '@/services/admin'
+import { generateAnimalListing, type AiListingDraft } from '@/services/ai'
 import { uploadImage, validateImageFile, inventoryFor } from '@/services/images'
 import { Button, Field, Input, Select } from '@/components/ui'
 import { cn } from '@/lib/utils'
@@ -58,6 +59,9 @@ export default function AnimalForm() {
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiErr, setAiErr] = useState<string | null>(null)
+  const [aiDraft, setAiDraft] = useState<AiListingDraft | null>(null)
 
   const { data: breeds } = useQuery({ queryKey: ['admin-breeds'], queryFn: listAdminBreeds })
   const { data: existing, isLoading } = useQuery({
@@ -119,6 +123,37 @@ export default function AnimalForm() {
     } finally { setSaving(false) }
   }
 
+  const generateDraft = async () => {
+    const breedDoc = breeds?.find((b) => b.id === form.breedId)
+    setAiBusy(true); setAiErr(null); setAiDraft(null)
+    try {
+      const health = [form.vaccinated && 'vaccinated', form.dewormed && 'dewormed',
+        form.healthExamined && 'vet examined', form.microchipped && 'microchipped'].filter(Boolean).join(', ')
+      const { draft } = await generateAnimalListing({
+        species: form.animalType, breedName: breedDoc?.name ?? '', name: form.name || '(unnamed)',
+        gender: form.gender, ageOrDob: form.dateOfBirth || (form.ageMonths ? `${form.ageMonths} months` : ''),
+        colour: form.colour, weightKg: form.weightKg, healthNotes: health, extraNotes: form.characteristics,
+      })
+      setAiDraft(draft)
+    } catch (e) {
+      setAiErr((e as Error).message)
+    } finally { setAiBusy(false) }
+  }
+
+  const applyDraft = (d: AiListingDraft) => {
+    setForm((f) => ({
+      ...f,
+      description: d.description || d.introduction || f.description,
+      characteristics: d.physicalCharacteristics || f.characteristics,
+      temperament: d.temperament || f.temperament,
+      careRequirements: [d.careGuide, d.groomingGuide, d.feedingConsiderations, d.exerciseRequirements, d.trainingRecommendations, d.puppyKittenCare]
+        .filter(Boolean).join('\n\n') || f.careRequirements,
+      specialNeeds: d.healthConsiderations || f.specialNeeds,
+    }))
+    setAiDraft(null)
+    setNotice('AI draft applied — review every field before saving. Nothing was published.')
+  }
+
   if (id && isLoading) return <Loading />
 
   const breedOptions = (breeds ?? []).filter((b) => (b.categorySlug ?? b.categoryId) === (form.animalType === 'cat' ? 'cats' : 'dogs'))
@@ -146,6 +181,37 @@ export default function AnimalForm() {
               </Select>
             </Field>
           </div>
+        </Card>
+
+        <Card>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">AI listing assistant</h2>
+              <p className="text-xs text-ink/55">Generates a draft from the details above. AI never invents medical facts — review everything before saving.</p>
+            </div>
+            <Button type="button" variant="outline" disabled={aiBusy || !form.breedId} onClick={generateDraft}>
+              {aiBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
+              Generate draft
+            </Button>
+          </div>
+          {aiErr && <ErrorBox>{aiErr}</ErrorBox>}
+          {aiDraft && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm">
+              <p className="mb-2 font-semibold text-amber-900">Draft preview — not saved yet{aiDraft.model ? ` · ${aiDraft.model}` : ''}</p>
+              <div className="max-h-64 space-y-2 overflow-y-auto whitespace-pre-wrap text-amber-950">
+                {aiDraft.title && <p><b>Title:</b> {aiDraft.title}</p>}
+                {(aiDraft.description || aiDraft.introduction) && <p><b>Description:</b> {aiDraft.description ?? aiDraft.introduction}</p>}
+                {aiDraft.temperament && <p><b>Temperament:</b> {aiDraft.temperament}</p>}
+                {aiDraft.healthConsiderations && <p><b>Health notes:</b> {aiDraft.healthConsiderations}</p>}
+                {(aiDraft.faqs?.length ?? 0) > 0 && <p><b>FAQs:</b> {aiDraft.faqs!.length} generated</p>}
+                {aiDraft.seoTitle && <p><b>SEO title:</b> {aiDraft.seoTitle}</p>}
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Button type="button" onClick={() => applyDraft(aiDraft)}>Apply to form</Button>
+                <Button type="button" variant="outline" onClick={() => setAiDraft(null)}>Discard</Button>
+              </div>
+            </div>
+          )}
         </Card>
 
         <Card>

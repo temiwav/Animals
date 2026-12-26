@@ -10,7 +10,7 @@ crons = ["*/15 * * * *"]
 [vars]
 SUPABASE_URL = "https://aoqqadjbzpguovggrtxd.supabase.co"
 ENVIRONMENT = "production"
-FRONTEND_ORIGIN = "https://animals-tfx6.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
-APP_BASE_URL = "https://animals-tfx6.vercel.app"
+FRONTEND_ORIGIN = "https://www.pawmartpet.shop,https://pawmartpet.shop,https://animals-tfx6.vercel.app,http://localhost:5173,http://127.0.0.1:5173"
+APP_BASE_URL = "https://www.pawmartpet.shop"
 RESEND_FROM_NAME = "PawMart"
 BACHS_BASE_URL = "https://sandbox-api.bachs.io"  # sandbox — live uses BACHS_LIVE_* secrets

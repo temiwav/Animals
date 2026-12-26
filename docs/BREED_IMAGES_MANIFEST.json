@@ -1,0 +1,702 @@
+{
+  "generated": "2026-12-26T00:24:05.413Z",
+  "source": "Wikimedia Commons",
+  "breeds": {
+    "maine-coon": [
+      {
+        "file": "public/animals/cats/maine-coon/breed-ref-01.jpg",
+        "species": "cats",
+        "breedSlug": "maine-coon",
+        "commonsTitle": "File:Фото кунов.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%A4%D0%BE%D1%82%D0%BE_%D0%BA%D1%83%D0%BD%D0%BE%D0%B2.jpg",
+        "author": "Ankord",
+        "licence": "Public domain",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:24:08.946Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/maine-coon/breed-ref-02.jpg",
+        "species": "cats",
+        "breedSlug": "maine-coon",
+        "commonsTitle": "File:Maine Coon cat by Tomitheos.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File:Maine_Coon_cat_by_Tomitheos.JPG",
+        "author": "Tomitheos from *Maine_Coon.JPG\n\nderivative work: David Shankbone (talk)",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:24:08.947Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/maine-coon/breed-ref-03.jpg",
+        "species": "cats",
+        "breedSlug": "maine-coon",
+        "commonsTitle": "File:Karin Maine Coon.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Karin_Maine_Coon.jpg",
+        "author": "Takashi Hososhima",
+        "licence": "CC BY-SA 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:24:08.947Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/maine-coon/breed-ref-04.jpg",
+        "species": "cats",
+        "breedSlug": "maine-coon",
+        "commonsTitle": "File:Maine Coon Cat List Characteristics.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Maine_Coon_Cat_List_Characteristics.jpg",
+        "author": "ales brad",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:24:08.947Z",
+        "backfilled": true
+      }
+    ],
+    "scottish-fold": [
+      {
+        "file": "public/animals/cats/scottish-fold/breed-ref-01.jpg",
+        "species": "cats",
+        "breedSlug": "scottish-fold",
+        "commonsTitle": "File:Purple-scottish-fold.png",
+        "source": "https://commons.wikimedia.org/wiki/File:Purple-scottish-fold.png",
+        "author": "Kostj, cropped by Zanaq.",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:20.890Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/scottish-fold/breed-ref-02.jpg",
+        "species": "cats",
+        "breedSlug": "scottish-fold",
+        "commonsTitle": "File:Scottish Fold P1050446e.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Scottish_Fold_P1050446e.jpg",
+        "author": "Heha88 at en.wikipedia",
+        "licence": "CC BY 2.5",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:20.891Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/scottish-fold/breed-ref-03.jpg",
+        "species": "cats",
+        "breedSlug": "scottish-fold",
+        "commonsTitle": "File:Scottish Fold cat (blue).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Scottish_Fold_cat_(blue).jpg",
+        "author": "Peter Perepelkin",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:20.893Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/scottish-fold/breed-ref-04.jpg",
+        "species": "cats",
+        "breedSlug": "scottish-fold",
+        "commonsTitle": "File:Scottish Fold Cat.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Scottish_Fold_Cat.jpg",
+        "author": "Polishchuk.pavlo.",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:20.894Z",
+        "backfilled": true
+      }
+    ],
+    "persian": [
+      {
+        "file": "public/animals/cats/persian/breed-ref-01.jpg",
+        "species": "cats",
+        "breedSlug": "persian",
+        "commonsTitle": "File:Astrolabe-Persian-18C.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Astrolabe-Persian-18C.jpg",
+        "author": "Andrew Dunn",
+        "licence": "CC BY-SA 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:30.856Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/persian/breed-ref-02.jpg",
+        "species": "cats",
+        "breedSlug": "persian",
+        "commonsTitle": "File:Chocolate Persian.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Chocolate_Persian.jpg",
+        "author": "Cindy See",
+        "licence": "CC BY-SA 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:30.857Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/persian/breed-ref-03.jpg",
+        "species": "cats",
+        "breedSlug": "persian",
+        "commonsTitle": "File:Persian cat 2.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File:Persian_cat_2.JPG",
+        "author": "Emír Balduin Hallef Omar Ali al-Adid bin Abú Sharee al-Kerak",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:30.857Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/persian/breed-ref-04.jpg",
+        "species": "cats",
+        "breedSlug": "persian",
+        "commonsTitle": "File:June odd-eyed-cat cropped.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:June_odd-eyed-cat_cropped.jpg",
+        "author": "Keith Kissel",
+        "licence": "CC BY 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:30.858Z",
+        "backfilled": true
+      }
+    ],
+    "british-shorthair": [
+      {
+        "file": "public/animals/cats/british-shorthair/breed-ref-01.jpg",
+        "species": "cats",
+        "breedSlug": "british-shorthair",
+        "commonsTitle": "File:Mystica from British Empire Cattery.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Mystica_from_British_Empire_Cattery.jpg",
+        "author": "BritishEmpire",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:33.814Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/british-shorthair/breed-ref-02.jpg",
+        "species": "cats",
+        "breedSlug": "british-shorthair",
+        "commonsTitle": "File:20170604 kot na wystawie w Krakowie 7971.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:20170604_kot_na_wystawie_w_Krakowie_7971.jpg",
+        "author": "Jakub Hałun",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:33.815Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/british-shorthair/breed-ref-03.jpg",
+        "species": "cats",
+        "breedSlug": "british-shorthair",
+        "commonsTitle": "File:Sitzende graue Mieze 20201026 DSC5103.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Sitzende_graue_Mieze_20201026_DSC5103.jpg",
+        "author": "PantheraLeo1359531",
+        "licence": "CC BY 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:33.815Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/british-shorthair/breed-ref-04.jpg",
+        "species": "cats",
+        "breedSlug": "british-shorthair",
+        "commonsTitle": "File:British Shorthair Cat 2.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:British_Shorthair_Cat_2.jpg",
+        "author": "Martin Hedegaard from Odense C, Danmark",
+        "licence": "CC BY 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:18:33.815Z",
+        "backfilled": true
+      }
+    ],
+    "ragdoll": [
+      {
+        "file": "public/animals/cats/ragdoll/breed-ref-01.jpg",
+        "species": "cats",
+        "breedSlug": "ragdoll",
+        "commonsTitle": "File:Ragdoll from Gatil Ragbelas.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Ragdoll_from_Gatil_Ragbelas.jpg",
+        "author": "Simone Johnsson",
+        "licence": "CC BY-SA 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:21:37.599Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/ragdoll/breed-ref-02.jpg",
+        "species": "cats",
+        "breedSlug": "ragdoll",
+        "commonsTitle": "File:Ragdoll Kater, drei Jahre alt, RAG n 21 seal-tabby-colourpoint, Januar 2015.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File:Ragdoll_Kater,_drei_Jahre_alt,_RAG_n_21_seal-tabby-colourpoint,_Januar_2015.JPG",
+        "author": "BlackIceNRW",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:21:37.600Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/ragdoll/breed-ref-03.jpg",
+        "species": "cats",
+        "breedSlug": "ragdoll",
+        "commonsTitle": "File:Ragdoll Cat Stretching.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Ragdoll_Cat_Stretching.jpg",
+        "author": "Leijurv",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:21:37.600Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/cats/ragdoll/breed-ref-04.jpg",
+        "species": "cats",
+        "breedSlug": "ragdoll",
+        "commonsTitle": "File:Ragdoll Cat.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Ragdoll_Cat.jpg",
+        "author": "Graceswikifun",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:21:37.600Z",
+        "backfilled": true
+      }
+    ],
+    "rottweiler": [
+      {
+        "file": "public/animals/dogs/rottweiler/breed-ref-01.jpg",
+        "species": "dogs",
+        "breedSlug": "rottweiler",
+        "commonsTitle": "File:Rottweiler Conformation Showing.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Rottweiler_Conformation_Showing.jpg",
+        "author": "Ed Schipul",
+        "licence": "CC BY-SA 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:20:38.676Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/rottweiler/breed-ref-02.jpg",
+        "species": "dogs",
+        "breedSlug": "rottweiler",
+        "commonsTitle": "File:DKV Rottweilers Shakira Von Der Korperkraft.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:DKV_Rottweilers_Shakira_Von_Der_Korperkraft.jpg",
+        "author": "DogArticles",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:20:38.679Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/rottweiler/breed-ref-03.jpg",
+        "species": "dogs",
+        "breedSlug": "rottweiler",
+        "commonsTitle": "File:3Rottweilers getting ready for a side-on examination.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:3Rottweilers_getting_ready_for_a_side-on_examination.jpg",
+        "author": "Ravinder M A",
+        "licence": "CC BY 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:20:38.679Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/rottweiler/breed-ref-04.jpg",
+        "species": "dogs",
+        "breedSlug": "rottweiler",
+        "commonsTitle": "File:03 Snow Bunny Talitha Rottweiler.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:03_Snow_Bunny_Talitha_Rottweiler.jpg",
+        "author": "This Pilgrim's Progress",
+        "licence": "CC BY 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:20:38.679Z",
+        "backfilled": true
+      }
+    ],
+    "toy-poodle": [
+      {
+        "file": "public/animals/dogs/toy-poodle/breed-ref-01.jpg",
+        "species": "dogs",
+        "breedSlug": "toy-poodle",
+        "commonsTitle": "File:Toy Poodle in Riga 2.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File:Toy_Poodle_in_Riga_2.JPG",
+        "author": "Томасина",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:14.640Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/toy-poodle/breed-ref-02.jpg",
+        "species": "dogs",
+        "breedSlug": "toy-poodle",
+        "commonsTitle": "File:Toy poodle トイプードル ショコラ (3136901715).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Toy_poodle_%E3%83%88%E3%82%A4%E3%83%97%E3%83%BC%E3%83%89%E3%83%AB_%E3%82%B7%E3%83%A7%E3%82%B3%E3%83%A9_(3136901715).jpg",
+        "author": "Yasuhiko Ito from Sendai, Japan",
+        "licence": "CC BY 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:14.640Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/toy-poodle/breed-ref-03.jpg",
+        "species": "dogs",
+        "breedSlug": "toy-poodle",
+        "commonsTitle": "File:White Toy poodle.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:White_Toy_poodle.jpg",
+        "author": "Harpagornis",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:14.641Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/toy-poodle/breed-ref-04.jpg",
+        "species": "dogs",
+        "breedSlug": "toy-poodle",
+        "commonsTitle": "File:Toy Poodle wearing clothes in Tokyo.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Toy_Poodle_wearing_clothes_in_Tokyo.jpg",
+        "author": "Basile Morin",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:14.641Z",
+        "backfilled": true
+      }
+    ],
+    "miniature-poodle": [
+      {
+        "file": "public/animals/dogs/miniature-poodle/breed-ref-01.jpg",
+        "species": "dogs",
+        "breedSlug": "miniature-poodle",
+        "commonsTitle": "File:Out with the Dog (6476066865).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Out_with_the_Dog_(6476066865).jpg",
+        "author": "Alex Proimos from Sydney, Australia",
+        "licence": "CC BY 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:17:15.753Z"
+      },
+      {
+        "file": "public/animals/dogs/miniature-poodle/breed-ref-02.jpg",
+        "species": "dogs",
+        "breedSlug": "miniature-poodle",
+        "commonsTitle": "File:A Miniature Poodle.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:A_Miniature_Poodle.jpg",
+        "author": "daveynin",
+        "licence": "CC BY 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:17:20.917Z"
+      },
+      {
+        "file": "public/animals/dogs/miniature-poodle/breed-ref-03.jpg",
+        "species": "dogs",
+        "breedSlug": "miniature-poodle",
+        "commonsTitle": "File:Dog (19260371456).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Dog_(19260371456).jpg",
+        "author": "GPS 56 from New Zealand",
+        "licence": "CC BY 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:17:21.701Z"
+      },
+      {
+        "file": "public/animals/dogs/miniature-poodle/breed-ref-04.jpg",
+        "species": "dogs",
+        "breedSlug": "miniature-poodle",
+        "commonsTitle": "File:Small dog on tight leash in empty corridor. Miniature poodle indoors. Looking back (Dvergpuddel i bånd i tom korridor) Norway 2021-11-14.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Small_dog_on_tight_leash_in_empty_corridor._Miniature_poodle_indoors._Looking_back_(Dvergpuddel_i_b%C3%A5nd_i_tom_korridor)_Norway_2021-11-14.jpg",
+        "author": "Wolfmann",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:17:22.300Z"
+      }
+    ],
+    "french-bulldog": [
+      {
+        "file": "public/animals/dogs/french-bulldog/breed-ref-01.jpg",
+        "species": "dogs",
+        "breedSlug": "french-bulldog",
+        "commonsTitle": "File:Французские бульдоги 2013-09-02 11-36.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File:%D0%A4%D1%80%D0%B0%D0%BD%D1%86%D1%83%D0%B7%D1%81%D0%BA%D0%B8%D0%B5_%D0%B1%D1%83%D0%BB%D1%8C%D0%B4%D0%BE%D0%B3%D0%B8_2013-09-02_11-36.JPG",
+        "author": "User:Frosya a",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:55.074Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/french-bulldog/breed-ref-02.jpg",
+        "species": "dogs",
+        "breedSlug": "french-bulldog",
+        "commonsTitle": "File:Vitoria - Tranvía - Perro 01.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Vitoria_-_Tranv%C3%ADa_-_Perro_01.jpg",
+        "author": "Basotxerri",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:55.075Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/french-bulldog/breed-ref-03.jpg",
+        "species": "dogs",
+        "breedSlug": "french-bulldog",
+        "commonsTitle": "File:French bulldog in life jacket.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:French_bulldog_in_life_jacket.jpg",
+        "author": "W.carter",
+        "licence": "CC0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:55.077Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/french-bulldog/breed-ref-04.jpg",
+        "species": "dogs",
+        "breedSlug": "french-bulldog",
+        "commonsTitle": "File:Two French bulldogs swimming in life jackets.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Two_French_bulldogs_swimming_in_life_jackets.jpg",
+        "author": "W.carter",
+        "licence": "CC0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:55.078Z",
+        "backfilled": true
+      }
+    ],
+    "boerboel": [
+      {
+        "file": "public/animals/dogs/boerboel/breed-ref-01.jpg",
+        "species": "dogs",
+        "breedSlug": "boerboel",
+        "commonsTitle": "File:Boerboel.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Boerboel.jpg",
+        "author": "",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:04.815Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/boerboel/breed-ref-02.jpg",
+        "species": "dogs",
+        "breedSlug": "boerboel",
+        "commonsTitle": "File:LionsHeadJosieFee.jpeg",
+        "source": "https://commons.wikimedia.org/wiki/File:LionsHeadJosieFee.jpeg",
+        "author": "Boinger",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:04.816Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/boerboel/breed-ref-03.jpg",
+        "species": "dogs",
+        "breedSlug": "boerboel",
+        "commonsTitle": "File:Boerboel dog.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Boerboel_dog.jpg",
+        "author": "Abri_Beluga",
+        "licence": "CC BY 2.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:04.816Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/boerboel/breed-ref-04.jpg",
+        "species": "dogs",
+        "breedSlug": "boerboel",
+        "commonsTitle": "File:Boerboel fawn.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Boerboel_fawn.jpg",
+        "author": "Jln115",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:04.816Z",
+        "backfilled": true
+      }
+    ],
+    "cavapoo": [
+      {
+        "file": "public/animals/dogs/cavapoo/breed-ref-01.jpg",
+        "species": "dogs",
+        "breedSlug": "cavapoo",
+        "commonsTitle": "File:Cavapoo (Female).jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Cavapoo_(Female).jpg",
+        "author": "Stella &amp; Seth",
+        "licence": "Public domain",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:20:42.252Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/cavapoo/breed-ref-02.jpg",
+        "species": "dogs",
+        "breedSlug": "cavapoo",
+        "commonsTitle": "File:Ella the Cavapoo puppy.jpeg",
+        "source": "https://commons.wikimedia.org/wiki/File:Ella_the_Cavapoo_puppy.jpeg",
+        "author": "Elliskimoo",
+        "licence": "CC0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:20:42.252Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/cavapoo/breed-ref-03.jpg",
+        "species": "dogs",
+        "breedSlug": "cavapoo",
+        "commonsTitle": "File:F1 Red Toy Cavoodle Puppy.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:F1_Red_Toy_Cavoodle_Puppy.jpg",
+        "author": "Aivi1987",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:20:42.253Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/cavapoo/breed-ref-04.jpg",
+        "species": "dogs",
+        "breedSlug": "cavapoo",
+        "commonsTitle": "File:Cavoodle Dog.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Cavoodle_Dog.jpg",
+        "author": "Minisini",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:20:42.253Z",
+        "backfilled": true
+      }
+    ],
+    "goldendoodle": [
+      {
+        "file": "public/animals/dogs/goldendoodle/breed-ref-01.jpg",
+        "species": "dogs",
+        "breedSlug": "goldendoodle",
+        "commonsTitle": "File:Goldendoodle black background.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File:Goldendoodle_black_background.JPG",
+        "author": "Illinois2011 (Tyler Warren)",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:31.310Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/goldendoodle/breed-ref-02.jpg",
+        "species": "dogs",
+        "breedSlug": "goldendoodle",
+        "commonsTitle": "File:Miniature Goldendoodle 5 Months.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Miniature_Goldendoodle_5_Months.jpg",
+        "author": "Wesley Workman (Wesw02 at en.wikipedia)",
+        "licence": "CC BY 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:31.310Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/goldendoodle/breed-ref-03.jpg",
+        "species": "dogs",
+        "breedSlug": "goldendoodle",
+        "commonsTitle": "File:Snowy goldendoodle.JPG",
+        "source": "https://commons.wikimedia.org/wiki/File:Snowy_goldendoodle.JPG",
+        "author": "DChristifano",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:31.311Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/goldendoodle/breed-ref-04.jpg",
+        "species": "dogs",
+        "breedSlug": "goldendoodle",
+        "commonsTitle": "File:20140523 183812 shaved goldendoodle.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:20140523_183812_shaved_goldendoodle.jpg",
+        "author": "Gvolk",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:31.311Z",
+        "backfilled": true
+      }
+    ],
+    "german-shepherd": [
+      {
+        "file": "public/animals/dogs/german-shepherd/breed-ref-01.jpg",
+        "species": "dogs",
+        "breedSlug": "german-shepherd",
+        "commonsTitle": "File:2008-08-28 White German Shepherd ready.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:2008-08-28_White_German_Shepherd_ready.jpg",
+        "author": "Ildar Sagdejev (Specious)",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:21:43.789Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/german-shepherd/breed-ref-02.jpg",
+        "species": "dogs",
+        "breedSlug": "german-shepherd",
+        "commonsTitle": "File:20110425 German Shepherd Dog 8505.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:20110425_German_Shepherd_Dog_8505.jpg",
+        "author": "Jakub Hałun",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:21:43.789Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/german-shepherd/breed-ref-03.jpg",
+        "species": "dogs",
+        "breedSlug": "german-shepherd",
+        "commonsTitle": "File:German-Shepherd-dog-rainbow-shake.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:German-Shepherd-dog-rainbow-shake.jpg",
+        "author": "Kreuzschnabel",
+        "licence": "CC BY-SA 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:21:43.789Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/german-shepherd/breed-ref-04.jpg",
+        "species": "dogs",
+        "breedSlug": "german-shepherd",
+        "commonsTitle": "File:Stray German Shepherd Dog.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Stray_German_Shepherd_Dog.jpg",
+        "author": "Satdeep Gill",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:21:43.790Z",
+        "backfilled": true
+      }
+    ],
+    "golden-retriever": [
+      {
+        "file": "public/animals/dogs/golden-retriever/breed-ref-01.jpg",
+        "species": "dogs",
+        "breedSlug": "golden-retriever",
+        "commonsTitle": "File:Callie the golden retriever puppy.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Callie_the_golden_retriever_puppy.jpg",
+        "author": "MichaelMcPhee",
+        "licence": "CC BY 3.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:59.173Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/golden-retriever/breed-ref-02.jpg",
+        "species": "dogs",
+        "breedSlug": "golden-retriever",
+        "commonsTitle": "File:Golden Retriever dog at MAV-USP.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Golden_Retriever_dog_at_MAV-USP.jpg",
+        "author": "Museum of Veterinary Anatomy FMVZ USP",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:59.174Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/golden-retriever/breed-ref-03.jpg",
+        "species": "dogs",
+        "breedSlug": "golden-retriever",
+        "commonsTitle": "File:Golden Retriever Chewing A Stick.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:Golden_Retriever_Chewing_A_Stick.jpg",
+        "author": "Cheetyuh",
+        "licence": "CC0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:59.174Z",
+        "backfilled": true
+      },
+      {
+        "file": "public/animals/dogs/golden-retriever/breed-ref-04.jpg",
+        "species": "dogs",
+        "breedSlug": "golden-retriever",
+        "commonsTitle": "File:Dülmen, Hausdülmen, Golden Retriever -- 2022 -- 5530.jpg",
+        "source": "https://commons.wikimedia.org/wiki/File:D%C3%BClmen,_Hausd%C3%BClmen,_Golden_Retriever_--_2022_--_5530.jpg",
+        "author": "Dietmar Rabich",
+        "licence": "CC BY-SA 4.0",
+        "attribution": "",
+        "fetchedAt": "2026-12-26T00:19:59.174Z",
+        "backfilled": true
+      }
+    ]
+  }
+}

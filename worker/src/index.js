@@ -12,6 +12,7 @@ import { initializePayment, verifyPayment, getPaymentStatus, bachsWebhook, refun
 import { adminUpdateOrderStatus, adminSaveDelivery } from './admin.js'
 import { getImageUploadSignature, getMedicalUploadSignature, generateMedicalDocumentAccess, registerMedicalDocument, listSharedMedicalDocuments } from './media.js'
 import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail } from './integrations.js'
+import { generateAnimalListing } from './ai.js'
 
 const ROUTES = {
   'POST /reserveAnimal': reserveAnimal,
@@ -36,6 +37,7 @@ const ROUTES = {
   'POST /testIntegration': testIntegration,
   'POST /setBachsEnvironment': setBachsEnvironment,
   'POST /sendTestEmail': sendTestEmail,
+  'POST /generateAnimalListing': generateAnimalListing,
 }
 
 const ALLOWED_ORIGINS = (env) =>
