@@ -84,11 +84,11 @@ export async function getIntegrationStatus(env, auth) {
       note: 'Application emails (orders, payments, deliveries) send via Resend. Supabase Auth emails (confirm, reset) use Supabase’s own delivery unless SMTP is reconfigured.',
     },
     ai: {
-      provider: 'openai-compatible',
-      configured: Boolean(env.AI_API_KEY),
-      model: env.AI_MODEL ?? 'gpt-4o-mini',
-      baseUrl: env.AI_BASE_URL ? 'custom' : 'default',
-      note: 'Set AI_API_KEY as a Worker secret — Google AI Studio keys (AIza…) auto-route to the Gemini OpenAI-compatible endpoint (free tier: gemini-2.0-flash). Optional AI_BASE_URL/AI_MODEL vars override.',
+      provider: 'none',
+      configured: false,
+      model: null,
+      baseUrl: null,
+      note: 'AI integration intentionally deferred — will be implemented separately later.',
     },
     lastChecks: checks?.data ?? {},
   }

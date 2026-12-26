@@ -11,7 +11,6 @@ import { str } from './validate.js'
 
 // Only these names may be stored via the dashboard. Anything else is rejected.
 export const STORABLE_SECRETS = [
-  'AI_API_KEY', 'AI_BASE_URL', 'AI_MODEL',
   'RESEND_API_KEY', 'RESEND_FROM_EMAIL', 'RESEND_FROM_NAME',
   'BACHS_API_KEY', 'BACHS_WEBHOOK_SECRET',
   'CLOUDINARY_CLOUD_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_API_SECRET',

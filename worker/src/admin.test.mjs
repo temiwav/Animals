@@ -18,7 +18,6 @@ describe('admin order transitions', () => {
 
 import { adminUpdateOrderStatus, adminSaveDelivery } from './admin.js'
 import { verifyMedicalRecord, assignStaffRole } from './handlers.js'
-import { generateAnimalListing } from './ai.js'
 import { getImageUploadSignature } from './media.js'
 import { refundPayment } from './payments.js'
 import { testIntegration } from './integrations.js'
@@ -30,7 +29,6 @@ const privileged = [
   ['adminSaveDelivery', adminSaveDelivery, { orderId: 'x' }],
   ['verifyMedicalRecord', verifyMedicalRecord, { animalId: 'a', recordId: 'r', approve: true }],
   ['assignStaffRole', assignStaffRole, { targetUid: 'u', roles: ['superAdmin'] }],
-  ['generateAnimalListing', generateAnimalListing, { species: 'dog', breedName: 'x', name: 'y' }],
   ['getImageUploadSignature', getImageUploadSignature, { animalId: 'a' }],
   ['refundPayment', refundPayment, { reference: 'r' }],
   ['testIntegration', testIntegration, { id: 'bachs' }],
@@ -92,41 +90,5 @@ describe('setIntegrationSecret', () => {
       const bodies = spy.mock.calls.map((c) => JSON.stringify(c[1]?.body))
       expect(bodies.some((b) => b.includes('re_secret_123'))).toBe(true)
     } finally { globalThis.fetch = restore }
-  })
-})
-
-describe('generateAnimalListing (superAdmin success path)', () => {
-  const draft = {
-    title: 'Blue Bicolor Ragdoll', description: 'Lovely kitten', faqs: [],
-  }
-  const env = { AI_API_KEY: 'AIza-fake-key', SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k' }
-  it('returns a draft for superAdmin', async () => {
-    const restore = globalThis.fetch
-    globalThis.fetch = vi.fn(async (url) => {
-      if (String(url).includes('generativelanguage')) {
-        return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(draft) } }] }), { status: 200 })
-      }
-      return new Response(null, { status: 201 }) // PostgREST writes
-    })
-    try {
-      const r = await generateAnimalListing(env, ADMIN, { species: 'cat', breedName: 'Ragdoll', name: 'Mochi' })
-      expect(r.draft.title).toBe('Blue Bicolor Ragdoll')
-      expect(r.draft.model).toBe('gemini-2.0-flash')
-    } finally { globalThis.fetch = restore }
-  })
-  it('maps a Gemini 403 to a clear provider error, not a fake draft', async () => {
-    const restore = globalThis.fetch
-    globalThis.fetch = vi.fn(async () => new Response('{"error":"PERMISSION_DENIED"}', { status: 403 }))
-    try {
-      await expect(generateAnimalListing(env, ADMIN2, { species: 'cat', breedName: 'Ragdoll', name: 'Mochi' }))
-        .rejects.toMatchObject({ status: 502, message: expect.stringContaining('denied access') })
-    } finally { globalThis.fetch = restore }
-  })
-  it('reports missing AI_API_KEY as 503', async () => {
-    await expect(generateAnimalListing({}, ADMIN3, { species: 'cat', breedName: 'x', name: 'y' }))
-      .rejects.toMatchObject({ status: 503 })
-  })
-  it('getIntegrationStatus denies non-superAdmin', async () => {
-    await expect(getIntegrationStatus({}, {}, {})).rejects.toMatchObject({ status: 403 })
   })
 })
