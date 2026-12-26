@@ -7,8 +7,9 @@ import { str, oneOf } from './validate.js'
 import { audit, requireRole } from './handlers.js'
 import { queueEmail } from './email.js'
 
-const STAFF = ['superAdmin', 'storeManager', 'orderManager']
-const DELIVERY_STAFF = ['superAdmin', 'deliveryManager', 'orderManager']
+// Admin-write operations are superAdmin-only (current access policy).
+const STAFF = ['superAdmin']
+const DELIVERY_STAFF = ['superAdmin']
 
 export const ORDER_TRANSITIONS = {
   pending_payment: ['cancelled'],

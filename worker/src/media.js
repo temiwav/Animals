@@ -45,7 +45,7 @@ async function purchasedAnimal(env, uid, animalId) {
 
 // ------------------------------------------- signed listing-image upload
 export async function getImageUploadSignature(env, auth, body) {
-  requireRole(auth, ['superAdmin', 'storeManager'])
+  requireRole(auth, ['superAdmin'])
   const { cloud, key, secret } = cloudConfig(env)
   const animalCode = str(body?.animalCode, 'animalCode', { required: false, max: 40 })
   const timestamp = Math.floor(Date.now() / 1000)
@@ -62,7 +62,7 @@ export async function getImageUploadSignature(env, auth, body) {
 
 // ----------------------------------- signed PRIVATE medical-document upload
 export async function getMedicalUploadSignature(env, auth, body) {
-  requireRole(auth, ['superAdmin', 'storeManager', 'veterinarian'])
+  requireRole(auth, ['superAdmin'])
   const { cloud, key, secret } = cloudConfig(env)
   const animalId = str(body?.animalId, 'animalId', { max: 80 })
   const recordId = str(body?.recordId, 'recordId', { max: 80 })
@@ -129,7 +129,7 @@ export async function listSharedMedicalDocuments(env, auth, body) {
 
 // Register the uploaded document on the medical record (vet/admin only).
 export async function registerMedicalDocument(env, auth, body) {
-  requireRole(auth, ['superAdmin', 'storeManager', 'veterinarian'])
+  requireRole(auth, ['superAdmin'])
   const animalId = str(body?.animalId, 'animalId')
   const recordId = str(body?.recordId, 'recordId')
   const publicId = str(body?.publicId, 'publicId', { max: 200 })

@@ -196,7 +196,7 @@ export async function bachsWebhook(request, env0) {
 // ------------------------------------------------------------- refundPayment
 export async function refundPayment(env0, auth, body) {
   const env = await withBachsEnv(env0)
-  requireRole(auth, ['superAdmin', 'financeManager'])
+  requireRole(auth, ['superAdmin'])
   const transactionId = str(body?.transactionId, 'transactionId')
   const reason = str(body?.reason, 'reason', { required: false, max: 200 })
   const amountCents = body?.amountCents == null ? null : Number(body.amountCents)

@@ -33,18 +33,19 @@ const NAV: NavItem[] = [
 ]
 
 export default function AdminLayout() {
-  const { loading, isStaff, hasRole, claims } = useAuth()
+  const { loading, hasRole, claims } = useAuth()
   const [open, setOpen] = useState(false)
   const items = NAV.filter((n) => hasRole(n.roles))
   const roleList = Object.entries(claims).filter(([, v]) => v === true).map(([k]) => k)
 
   if (loading) return <div className="container-paw py-20 text-center text-ink/55">Loading…</div>
-  if (!isStaff) {
+  // Admin area is superAdmin-only — staff/customer accounts are denied.
+  if (!hasRole('superAdmin')) {
     return (
       <div className="container-paw max-w-lg py-20 text-center">
         <ShieldCheck className="mx-auto h-10 w-10 text-ink/30" />
-        <h1 className="font-display mt-4 text-2xl font-semibold">Staff access required</h1>
-        <p className="mt-2 text-sm text-ink/55">Your account has no administrator role. If you are the owner, grant yourself a role with <code>scripts/grant-admin-supabase.mjs</code> then sign out and back in.</p>
+        <h1 className="font-display mt-4 text-2xl font-semibold">Administrator access required</h1>
+        <p className="mt-2 text-sm text-ink/55">This area is restricted to the verified PawMart administrator account.</p>
         <Link to="/" className="btn-pill mt-6 inline-block bg-green text-white">Back to storefront</Link>
       </div>
     )

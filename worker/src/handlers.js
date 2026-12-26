@@ -84,7 +84,7 @@ export async function calculateDiscount(env, _auth, body) {
 
 // ------------------------------------------------------- verifyMedicalRecord
 export async function verifyMedicalRecord(env, auth, body) {
-  requireRole(auth, ['veterinarian', 'superAdmin', 'storeManager'])
+  requireRole(auth, ['superAdmin'])
   const animalId = str(body?.animalId, 'animalId')
   const recordId = str(body?.recordId, 'recordId')
   const documentId = str(body?.documentId, 'documentId', { required: false, max: 80 })

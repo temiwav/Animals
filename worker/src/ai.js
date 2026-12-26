@@ -32,7 +32,7 @@ const COOLDOWN_MS = 10_000
 const lastGen = new Map() // uid → ts (per-isolate rate limit)
 
 export async function generateAnimalListing(env, auth, body) {
-  requireRole(auth, ['superAdmin', 'storeManager'])
+  requireRole(auth, ['superAdmin'])
   if (!env.AI_API_KEY) {
     throw new ApiError(503, 'AI provider not configured — set AI_API_KEY as a Worker secret (Google AI Studio "AIza…" keys auto-detect Gemini; optional AI_BASE_URL/AI_MODEL vars override).')
   }
