@@ -95,7 +95,7 @@ export default function Checkout() {
     setSubmitting(true)
     try {
       const res = await orderService.createOrder({
-        animalIds: cart.map((a) => a.id),
+        animalIds: cart.map((a) => a.uuid ?? a.id),
         deliveryMethod: delivery,
         recipientName: delivery === 'pickup' ? form.name : form.recipient,
         email: form.email,

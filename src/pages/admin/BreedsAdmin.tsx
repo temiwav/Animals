@@ -22,7 +22,7 @@ export default function BreedsAdmin() {
   const slug = (n: string) => n.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')
   const open = (b?: Record<string, unknown> & { id: string }) => setEditing({
     id: b?.id ?? '',
-    f: b ? { name: String(b.name ?? ''), categorySlug: String(b.categorySlug ?? b.categoryId ?? 'dogs'), sizeClass: String(b.sizeClass ?? 'medium'), description: String(b.description ?? ''), careInfo: String(b.careInfo ?? ''), imageUrl: String(b.imageUrl ?? ''), active: b.active !== false } : EMPTY,
+    f: b ? { name: String(b.name ?? ''), categorySlug: String(b.categorySlug ?? b.categoryId ?? 'dogs'), sizeClass: String(b.sizeClass ?? 'medium'), description: String(b.description ?? ''), careInfo: String(b.care ?? b.careInfo ?? ''), imageUrl: String(b.imageUrl ?? ''), active: b.active !== false } : EMPTY,
   })
 
   const save = async () => {

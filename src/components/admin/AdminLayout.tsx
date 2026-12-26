@@ -44,7 +44,7 @@ export default function AdminLayout() {
       <div className="container-paw max-w-lg py-20 text-center">
         <ShieldCheck className="mx-auto h-10 w-10 text-ink/30" />
         <h1 className="font-display mt-4 text-2xl font-semibold">Staff access required</h1>
-        <p className="mt-2 text-sm text-ink/55">Your account has no administrator role. If you are the owner, grant yourself a role with <code>scripts/grant-admin.mjs</code> then sign out and back in.</p>
+        <p className="mt-2 text-sm text-ink/55">Your account has no administrator role. If you are the owner, grant yourself a role with <code>scripts/grant-admin-supabase.mjs</code> then sign out and back in.</p>
         <Link to="/" className="btn-pill mt-6 inline-block bg-green text-white">Back to storefront</Link>
       </div>
     )

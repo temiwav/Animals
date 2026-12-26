@@ -88,7 +88,7 @@ export async function getIntegrationStatus(env, auth) {
       configured: Boolean(env.AI_API_KEY),
       model: env.AI_MODEL ?? 'gpt-4o-mini',
       baseUrl: env.AI_BASE_URL ? 'custom' : 'default',
-      note: 'Set AI_API_KEY (+ optional AI_BASE_URL, AI_MODEL) as Worker secrets. Any OpenAI-compatible chat API works.',
+      note: 'Set AI_API_KEY as a Worker secret — Google AI Studio keys (AIza…) auto-route to the Gemini OpenAI-compatible endpoint (free tier: gemini-2.0-flash). Optional AI_BASE_URL/AI_MODEL vars override.',
     },
     lastChecks: checks?.data ?? {},
   }

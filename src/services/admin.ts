@@ -37,6 +37,35 @@ export const countWhere = async (name: string, filters: Filter[] = []) => {
   return (await q).count ?? 0
 }
 
+// ----------------------------------------------------- column whitelists
+// PostgREST rejects writes containing keys that are not real columns — so
+// every upsert is projected onto the schema first (with legacy key aliases
+// remapped). Unknown keys are dropped instead of failing the whole write.
+const COLS: Record<string, Set<string>> = {
+  animals: new Set(['animalCode','name','categorySlug','categoryId','breedId','breedSlug','breedName','dateOfBirth','gender','weightKg','colour','size','characteristics','description','personality','temperament','feedingInfo','careRequirements','specialNeeds','priceCents','originalPriceCents','currency','status','published','featured','bestseller','isDemo','locationLabel','healthSummary','medicalVerificationStatus','microchipped','vaccinated','dewormed','primaryImage','breederInfo','acquisitionDate','internalNotes','listedAt','ageMonths','healthExamined','source']),
+  animal_images: new Set(['animalId','url','alt','caption','sortOrder','primary','source','attribution','licence']),
+  breeds: new Set(['slug','name','categorySlug','sizeClass','origin','description','care','temperament','imageUrl','active','breedData']),
+  animalCategories: new Set(['slug','name','description','sortOrder','active']),
+  medical_records: new Set(['animalId','recordType','examinedAt','providerId','providerName','vetName','vetRegNo','findings','diagnosis','treatment','medication','vaccineName','nextAppointment','internalNotes','status','verifiedBy','verifiedAt','rejectionReason','isDemo']),
+  coupons: new Set(['code','discountId','active','expiresAt']),
+  discounts: new Set(['name','type','value','minSpendCents','minItems','maxRedemptions','timesRedeemed','appliesTo','active']),
+}
+const ALIAS: Record<string, Record<string, string>> = {
+  animals: { discountCents: 'originalPriceCents', adminNotes: 'internalNotes' },
+  breeds: { careInfo: 'care', categoryId: 'categorySlug', breedCode: '_drop' },
+}
+const clean = (table: string, data: Record<string, unknown>) => {
+  const cols = COLS[table]
+  if (!cols) return data
+  const alias = ALIAS[table] ?? {}
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(data)) {
+    const key = alias[k] ?? k
+    if (cols.has(key)) out[key] = v
+  }
+  return out
+}
+
 // ------------------------------------------------------------- dashboard
 export async function adminStats() {
   const [animals, dogs, cats, available, reserved, sold, unpublished,
@@ -75,12 +104,12 @@ export const getAnimal = async (id: string) => {
 }
 
 export const saveAnimal = async (id: string, data: Record<string, unknown>) => {
-  const { error } = await supabase!.from('animals').update(data).eq('id', id)
+  const { error } = await supabase!.from('animals').update(clean('animals', data)).eq('id', id)
   if (error) throw error
 }
 export const createAnimal = async (data: Record<string, unknown>) => {
   const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20)
-  const { error } = await supabase!.from('animals').insert({ id, ...data })
+  const { error } = await supabase!.from('animals').insert({ id, ...clean('animals', data) })
   if (error) throw error
   return id
 }
@@ -94,7 +123,7 @@ export const listAnimalImages = (animalId: string) =>
   list('animal_images', [eq('animalId', animalId)], 50, ['sortOrder', true])
 export const saveAnimalImage = async (animalId: string, imageId: string, data: Record<string, unknown>) => {
   const { error } = await supabase!.from('animal_images')
-    .upsert({ id: imageId, animalId, ...data })
+    .upsert({ id: imageId, ...clean('animal_images', { animalId, ...data }) })
   if (error) throw error
   // Keep the flat primaryImage field used by the storefront catalogue in sync.
   if (data.primary === true) {
@@ -109,7 +138,7 @@ export const deleteAnimalImage = async (animalId: string, imageId: string) => {
 // --------------------------------------------------------------- breeds
 export const listAdminBreeds = () => list('breeds', [], 300, ['name', true])
 export const saveBreed = async (id: string, data: Record<string, unknown>) => {
-  const { error } = await supabase!.from('breeds').upsert({ id, ...data })
+  const { error } = await supabase!.from('breeds').upsert({ id, ...clean('breeds', data) })
   if (error) throw error
 }
 export const deleteBreed = async (id: string) => {
@@ -118,7 +147,7 @@ export const deleteBreed = async (id: string) => {
 }
 export const listAdminCategories = () => list('animalCategories', [], 50)
 export const saveCategory = async (id: string, data: Record<string, unknown>) => {
-  const { error } = await supabase!.from('animalCategories').upsert({ id, ...data })
+  const { error } = await supabase!.from('animalCategories').upsert({ id, ...clean('animalCategories', data) })
   if (error) throw error
 }
 
@@ -127,7 +156,7 @@ export const listMedicalRecords = (animalId: string) =>
   list('medical_records', [eq('animalId', animalId)], 100, ['examinedAt', false])
 export const saveMedicalRecord = async (animalId: string, recordId: string, data: Record<string, unknown>) => {
   const { error } = await supabase!.from('medical_records')
-    .upsert({ id: recordId, animalId, ...data })
+    .upsert({ id: recordId, ...clean('medical_records', { animalId, ...data }) })
   if (error) throw error
 }
 export const listMedicalDocuments = (_animalId: string, recordId: string) =>
@@ -159,12 +188,12 @@ export const listDeliveries = () => list('deliveries', [], 200, ['createdAt', fa
 // ------------------------------------------------------------ promotions
 export const listCoupons = () => list('coupons', [], 200)
 export const saveCoupon = async (id: string, data: Record<string, unknown>) => {
-  const { error } = await supabase!.from('coupons').upsert({ id, ...data })
+  const { error } = await supabase!.from('coupons').upsert({ id, ...clean('coupons', data) })
   if (error) throw error
 }
 export const listDiscounts = () => list('discounts', [], 200)
 export const saveDiscount = async (id: string, data: Record<string, unknown>) => {
-  const { error } = await supabase!.from('discounts').upsert({ id, ...data })
+  const { error } = await supabase!.from('discounts').upsert({ id, ...clean('discounts', data) })
   if (error) throw error
 }
 

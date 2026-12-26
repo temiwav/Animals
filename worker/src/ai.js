@@ -1,7 +1,10 @@
 // AI-assisted animal listing generation (admin only).
 // Provider-agnostic: any OpenAI-compatible chat-completions API.
-// Configure with secrets: AI_API_KEY; vars: AI_BASE_URL (default OpenAI),
-// AI_MODEL (default gpt-4o-mini). If unconfigured → honest 503, never a fake draft.
+//   AI_API_KEY   — secret (required). Google AI Studio keys ("AIza…") auto-route
+//                  to the official Gemini OpenAI-compatible endpoint.
+//   AI_BASE_URL  — var (optional). Defaults to OpenAI, or Gemini for AIza keys.
+//   AI_MODEL     — var (optional). Default gpt-4o-mini / gemini-2.0-flash.
+// If unconfigured → honest 503, never a fake draft.
 
 import { ApiError } from './jwt.js'
 import { dbInsert, rid } from './db.js'
@@ -24,9 +27,23 @@ Rules — follow strictly:
 - Health content: describe breed-associated risks honestly; never call the animal "healthy", "vet-checked" or "certified" unless supplied healthNotes say so.
 - No price claims, no guarantees, no legal promises.`
 
+const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai'
+const COOLDOWN_MS = 10_000
+const lastGen = new Map() // uid → ts (per-isolate rate limit)
+
 export async function generateAnimalListing(env, auth, body) {
   requireRole(auth, ['superAdmin', 'storeManager'])
-  if (!env.AI_API_KEY) throw new ApiError(503, 'AI provider not configured — set AI_API_KEY (and optionally AI_BASE_URL/AI_MODEL) as Worker secrets.')
+  if (!env.AI_API_KEY) {
+    throw new ApiError(503, 'AI provider not configured — set AI_API_KEY as a Worker secret (Google AI Studio "AIza…" keys auto-detect Gemini; optional AI_BASE_URL/AI_MODEL vars override).')
+  }
+  const last = lastGen.get(auth.uid) ?? 0
+  if (Date.now() - last < COOLDOWN_MS) {
+    throw new ApiError(429, `Please wait ${Math.ceil((COOLDOWN_MS - (Date.now() - last)) / 1000)}s before generating again.`)
+  }
+
+  const isGemini = String(env.AI_API_KEY).startsWith('AIza')
+  const base = (env.AI_BASE_URL ?? (isGemini ? GEMINI_BASE : 'https://api.openai.com/v1')).replace(/\/$/, '')
+  const model = env.AI_MODEL ?? (isGemini ? 'gemini-2.0-flash' : 'gpt-4o-mini')
 
   const input = {
     species: str(body?.species, 'species'),
@@ -40,30 +57,39 @@ export async function generateAnimalListing(env, auth, body) {
     extraNotes: body?.extraNotes ? String(body.extraNotes) : 'none',
   }
 
-  const base = (env.AI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '')
-  const model = env.AI_MODEL ?? 'gpt-4o-mini'
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 45_000)
   let text = ''
   try {
-    const res = await fetch(`${base}/chat/completions`, {
+    const post = (withFormat) => fetch(`${base}/chat/completions`, {
       method: 'POST', signal: controller.signal,
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.AI_API_KEY}` },
       body: JSON.stringify({
-        model, temperature: 0.7, response_format: { type: 'json_object' },
+        model, temperature: 0.7,
+        ...(withFormat ? { response_format: { type: 'json_object' } } : {}),
         messages: [
           { role: 'system', content: SYS },
           { role: 'user', content: `Create a listing draft for this animal:\n${JSON.stringify(input, null, 2)}` },
         ],
       }),
     })
+    let res = await post(true)
+    if (res.status === 400) res = await post(false) // provider without response_format
+    if (res.status === 429) {
+      throw new ApiError(503, 'AI quota exhausted — create the listing manually or retry later. The form works fine without AI.')
+    }
     if (!res.ok) throw new ApiError(502, `AI provider error ${res.status}`)
     const data = await res.json()
     text = data.choices?.[0]?.message?.content ?? ''
   } finally { clearTimeout(timer) }
+  lastGen.set(auth.uid, Date.now())
 
   let draft
-  try { draft = JSON.parse(text) } catch { throw new ApiError(502, 'AI provider returned invalid output.') }
+  try { draft = JSON.parse(text) } catch {
+    // tolerate ```json fences from providers that ignore response_format
+    const m = text.match(/\{[\s\S]*\}/)
+    try { draft = m && JSON.parse(m[0]) } catch { draft = null }
+  }
   if (typeof draft !== 'object' || !draft?.title || !draft?.description) {
     throw new ApiError(502, 'AI provider returned an incomplete draft.')
   }
