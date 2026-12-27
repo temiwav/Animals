@@ -3,6 +3,7 @@
 // errors, no redirect loops, no vercel.app hostname during navigation.
 // Run: node scripts/e2e-security.mjs [baseUrl]
 import { chromium } from 'playwright'
+import fs from 'node:fs'
 
 const BASE = process.argv[2] ?? 'https://www.pawmartpet.shop'
 const results = []
@@ -76,5 +77,5 @@ ok('no fatal console errors', realErrors.length === 0, realErrors.slice(0, 2).jo
 await browser.close()
 const failed = results.filter((r) => !r.pass)
 console.log(`\n${results.length - failed.length}/${results.length} passed`)
-import('fs').then((fs) => fs.writeFileSync('qa/e2e-security.json', JSON.stringify({ base: BASE, at: new Date().toISOString(), results }, null, 2)))
+fs.writeFileSync('qa/e2e-security.json', JSON.stringify({ base: BASE, at: new Date().toISOString(), results }, null, 2))
 process.exit(failed.length ? 1 : 0)

@@ -1,0 +1,116 @@
+{
+  "base": "https://www.pawmartpet.shop",
+  "at": "2026-12-27T01:34:21.399Z",
+  "results": [
+    {
+      "name": "public /",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "public /cats",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "public /dogs",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "public /breeds",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "public /faq",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "public /shipping",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "public /privacy",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "public /terms",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "public /login",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "public /register",
+      "pass": true,
+      "detail": "status 200"
+    },
+    {
+      "name": "unauth /admin denied",
+      "pass": true,
+      "detail": "landed on https://www.pawmartpet.shop/login"
+    },
+    {
+      "name": "unauth /admin/integrations denied",
+      "pass": true,
+      "detail": "landed on https://www.pawmartpet.shop/login"
+    },
+    {
+      "name": "unauth /admin/orders denied",
+      "pass": true,
+      "detail": "landed on https://www.pawmartpet.shop/login"
+    },
+    {
+      "name": "unauth /admin/animals denied",
+      "pass": true,
+      "detail": "landed on https://www.pawmartpet.shop/login"
+    },
+    {
+      "name": "/admin/integration alias",
+      "pass": true,
+      "detail": "https://www.pawmartpet.shop/login"
+    },
+    {
+      "name": "no vercel.app links",
+      "pass": true,
+      "detail": "40 links scanned"
+    },
+    {
+      "name": "vercel.app alias redirects to canonical",
+      "pass": true,
+      "detail": "landed on https://www.pawmartpet.shop/login (status 200)"
+    },
+    {
+      "name": "API generateAnimalListing unauth → 401",
+      "pass": true,
+      "detail": "got 401"
+    },
+    {
+      "name": "API setIntegrationSecret unauth → 401",
+      "pass": true,
+      "detail": "got 401"
+    },
+    {
+      "name": "API adminUpdateOrderStatus unauth → 401",
+      "pass": true,
+      "detail": "got 401"
+    },
+    {
+      "name": "API refundPayment unauth → 401",
+      "pass": true,
+      "detail": "got 401"
+    },
+    {
+      "name": "no fatal console errors",
+      "pass": true,
+      "detail": "clean"
+    }
+  ]
+}
