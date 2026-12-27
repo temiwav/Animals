@@ -10,7 +10,7 @@ import { adminUpdateOrderStatus, adminSaveDelivery } from './lib/admin.js'
 import { getImageUploadSignature, getMedicalUploadSignature, generateMedicalDocumentAccess, registerMedicalDocument, listSharedMedicalDocuments } from './lib/media.js'
 import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail } from './lib/integrations.js'
 import { generateAnimalListing } from './lib/ai.js'
-import { setIntegrationSecret, withSecrets } from './lib/secrets.js'
+import { setIntegrationSecret, removeIntegrationSecret, withSecrets } from './lib/secrets.js'
 
 const ROUTES = {
   reserveAnimal, releaseReservation, expireReservations, createOrder,
@@ -20,7 +20,7 @@ const ROUTES = {
   getImageUploadSignature, getMedicalUploadSignature, generateMedicalDocumentAccess,
   registerMedicalDocument, listSharedMedicalDocuments,
   getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail,
-  setIntegrationSecret, generateAnimalListing,
+  setIntegrationSecret, removeIntegrationSecret, generateAnimalListing,
   whoami: (_env, auth) => ({
     uid: auth.uid, email: auth.email,
     roles: Object.keys(auth).filter((k) => auth[k] === true),

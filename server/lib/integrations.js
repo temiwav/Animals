@@ -83,12 +83,9 @@ export async function getIntegrationStatus(env, auth) {
       lastFailed: (await dbList(env, 'email_log', "status=eq.failed&order=createdAt.desc&limit=1", 'kind,error,"createdAt"').catch(() => []))[0] ?? null,
       note: 'Application emails (orders, payments, deliveries) send via Resend. Supabase Auth emails (confirm, reset) use Supabase’s own delivery unless SMTP is reconfigured.',
     },
-    ai: {
-      provider: 'openai-compatible',
-      configured: Boolean(env.AI_API_KEY),
-      model: env.AI_MODEL ?? 'gpt-4o-mini',
-      baseUrl: env.AI_BASE_URL ? 'custom' : 'default',
-      note: 'Set AI_API_KEY as a Worker secret — Google AI Studio keys (AIza…) auto-route to the Gemini OpenAI-compatible endpoint (free tier: gemini-2.0-flash). Optional AI_BASE_URL/AI_MODEL vars override.',
+    secrets: {
+      // Whether AES-256-GCM credential storage is available (master key in Vercel env).
+      encryption: env.SECRETS_ENCRYPTION_KEY ? 'configured' : 'missing',
     },
     lastChecks: checks?.data ?? {},
   }

@@ -24,7 +24,7 @@ export interface IntegrationStatus {
     lastFailed: { kind: string; error: string | null; createdAt: string } | null
     note: string
   }
-  ai?: { provider: string; configured: boolean; model: string; baseUrl: string; note: string }
+  secrets?: { encryption: 'configured' | 'missing' }
   lastChecks: Record<string, { ok: boolean; detail: string; at: string }>
 }
 
@@ -44,6 +44,9 @@ export const setIntegrationSecret = (name: string, value: string) =>
     'setIntegrationSecret',
     { name, value },
   )
+
+export const removeIntegrationSecret = (name: string) =>
+  callApi<{ name: string }, { removed: boolean }>('removeIntegrationSecret', { name })
 
 export const sendTestEmail = () =>
   callApi<Record<string, never>, { sent: boolean; to: string }>('sendTestEmail', {})
