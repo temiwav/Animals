@@ -43,7 +43,7 @@ export const countWhere = async (name: string, filters: Filter[] = []) => {
 // remapped). Unknown keys are dropped instead of failing the whole write.
 const COLS: Record<string, Set<string>> = {
   animals: new Set(['animalCode','name','categorySlug','categoryId','breedId','breedSlug','breedName','dateOfBirth','gender','weightKg','colour','size','characteristics','description','personality','temperament','feedingInfo','careRequirements','specialNeeds','priceCents','originalPriceCents','currency','status','published','featured','bestseller','isDemo','locationLabel','healthSummary','medicalVerificationStatus','microchipped','vaccinated','dewormed','primaryImage','breederInfo','acquisitionDate','internalNotes','listedAt','ageMonths','healthExamined','source']),
-  animal_images: new Set(['animalId','url','alt','caption','sortOrder','primary','source','attribution','licence']),
+  animal_images: new Set(['animalId','url','alt','caption','sortOrder','primary','source','attribution','licence','storagePath','originalName','contentType','sizeBytes']),
   breeds: new Set(['slug','name','categorySlug','sizeClass','origin','description','care','temperament','imageUrl','active','breedData']),
   animalCategories: new Set(['slug','name','description','sortOrder','active']),
   medical_records: new Set(['animalId','recordType','examinedAt','providerId','providerName','vetName','vetRegNo','findings','diagnosis','treatment','medication','vaccineName','nextAppointment','internalNotes','status','verifiedBy','verifiedAt','rejectionReason','isDemo']),

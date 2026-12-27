@@ -137,22 +137,41 @@ export async function testIntegration(env, auth, body) {
       result = { ok: true, detail: `Usage API reachable for cloud "${env.CLOUDINARY_CLOUD_NAME}".` }
     } else if (id === 'ai') {
       const cfg = resolveAiConfig(env)
-      if (!cfg.key) throw new ApiError(400, 'AI_API_KEY is not configured — save the credential first.')
-      // Probe the EXACT path generation uses — same endpoint, same auth header.
-      // An empty-messages request fails auth validation first: 401/403 = bad key,
-      // anything else (typically 400) = authenticated, zero tokens consumed.
-      const res = await fetch(`${cfg.base}/chat/completions`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...cfg.authHeader },
-        body: JSON.stringify({ model: cfg.model, messages: [] }),
-      })
+      if (!cfg.key) {
+        const [row] = await dbList(env, 'app_secrets', 'name=eq.AI_API_KEY&limit=1', 'name').catch(() => [])
+        throw new ApiError(400, row
+          ? 'An AI key is saved but could not be decrypted — SECRETS_ENCRYPTION_KEY is likely missing in Vercel env.'
+          : 'AI_API_KEY is not configured — save the credential first.')
+      }
+      let res
+      if (cfg.kind === 'gemini') {
+        // Native probe: validates the credential AND the model in one free call —
+        // same x-goog-api-key auth the generateContent call uses.
+        res = await fetch(`${cfg.base}/models/${encodeURIComponent(cfg.model)}`, {
+          headers: { ...cfg.authHeader, Accept: 'application/json' },
+        })
+      } else {
+        // Probe the exact generation path: providers validate auth before the
+        // body — 401/403 = bad key, anything else (typically 400) = authenticated.
+        res = await fetch(`${cfg.base}/chat/completions`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', ...cfg.authHeader },
+          body: JSON.stringify({ model: cfg.model, messages: [] }),
+        })
+      }
+      if (res.status === 400 && cfg.kind === 'gemini' && /API_KEY_INVALID/i.test(await res.text().catch(() => ''))) {
+        throw new ApiError(502, 'Gemini reports the API key is invalid — re-save a correct AI Studio key.')
+      }
       if (res.status === 401 || res.status === 403) {
         throw new ApiError(502, `Provider rejected the credential (${res.status}) — check the API key.`)
       }
       if (res.status === 404) {
-        throw new ApiError(502, `Endpoint not found (${redactedBase(cfg.base)}) — check AI_BASE_URL.`)
+        throw new ApiError(502, cfg.kind === 'gemini'
+          ? `Model "${cfg.model}" not found — update AI_MODEL.`
+          : `Endpoint not found (${redactedBase(cfg.base)}) — check AI_BASE_URL.`)
       }
-      result = { ok: true, detail: `Provider authenticated on ${redactedBase(cfg.base)} — the same endpoint and auth header listing generation uses. Model: ${cfg.model}. No completion generated.` }
+      if (!res.ok && cfg.kind === 'gemini') throw new ApiError(502, `Gemini responded ${res.status}.`)
+      result = { ok: true, detail: `Provider authenticated on ${redactedBase(cfg.base)} — same auth mechanism generation uses. Model: ${cfg.model}. No completion generated.` }
     } else if (id === 'email' || id === 'resend') {
       if (!env.RESEND_API_KEY) throw new ApiError(400, 'RESEND_API_KEY is not configured — set the Worker secret first.')
       if (!env.RESEND_FROM_EMAIL) throw new ApiError(400, 'RESEND_FROM_EMAIL is not configured.')

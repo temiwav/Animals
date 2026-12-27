@@ -1,8 +1,11 @@
 // AI-assisted animal listing generation (admin only).
-// Provider-agnostic: any OpenAI-compatible chat-completions API.
-//   AI_API_KEY   — secret (required). Google AI Studio keys ("AIza…") auto-route
-//                  to the official Gemini OpenAI-compatible endpoint.
-//   AI_BASE_URL  — var (optional). Defaults to OpenAI, or Gemini for AIza keys.
+//   AI_API_KEY   — secret (required). Google AI Studio keys ("AIza…") use the
+//                  NATIVE Gemini API (/v1beta/models/{m}:generateContent with
+//                  x-goog-api-key) — the documented auth mechanism for AI Studio.
+//                  Anything else is treated as an OpenAI-compatible
+//                  chat-completions API with Bearer auth.
+//   AI_BASE_URL  — var (optional). Custom OpenAI-compatible endpoint only;
+//                  native Gemini keys ignore it.
 //   AI_MODEL     — var (optional). Default gpt-4o-mini / gemini-2.0-flash.
 // If unconfigured → honest 503, never a fake draft.
 
@@ -28,26 +31,92 @@ Rules — follow strictly:
 - Health content: describe breed-associated risks honestly; never call the animal "healthy", "vet-checked" or "certified" unless supplied healthNotes say so.
 - No price claims, no guarantees, no legal promises.`
 
-const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai'
+const GEMINI_NATIVE = 'https://generativelanguage.googleapis.com/v1beta'
 const COOLDOWN_MS = 10_000
 const lastGen = new Map() // uid → ts (per-isolate rate limit)
 
 /** Single source of truth for provider resolution — testIntegration and
- *  generateAnimalListing must never diverge on endpoint/auth/model. */
+ *  generateAnimalListing must never diverge on endpoint/auth/model.
+ *  kind 'gemini'  → native Google API, x-goog-api-key header
+ *  kind 'openai'  → OpenAI-compatible chat-completions, Bearer header */
 export function resolveAiConfig(env) {
-  const isGemini = String(env.AI_API_KEY ?? '').startsWith('AIza')
+  const isGemini = String(env.AI_API_KEY ?? '').startsWith('AIza') && !env.AI_BASE_URL
   return {
+    kind: isGemini ? 'gemini' : 'openai',
     isGemini,
     key: env.AI_API_KEY ?? null,
-    base: (env.AI_BASE_URL ?? (isGemini ? GEMINI_BASE : 'https://api.openai.com/v1')).replace(/\/$/, ''),
+    base: isGemini
+      ? GEMINI_NATIVE
+      : (env.AI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, ''),
     model: env.AI_MODEL ?? (isGemini ? 'gemini-2.0-flash' : 'gpt-4o-mini'),
-    authHeader: { Authorization: `Bearer ${env.AI_API_KEY}` },
+    authHeader: isGemini
+      ? { 'x-goog-api-key': env.AI_API_KEY }
+      : { Authorization: `Bearer ${env.AI_API_KEY}` },
   }
+}
+
+// Scrub anything that looks like a credential out of provider error payloads
+// before they touch logs or error messages.
+const scrub = (s) => String(s ?? '').replace(/AIza[\w-]{10,}/g, 'AIza…')
+  .replace(/sk-[\w-]{10,}/g, 'sk-…').replace(/Bearer\s+\S+/gi, 'Bearer …').slice(0, 300)
+
+/** Map a provider HTTP failure to a precise, credential-free error. */
+async function providerError(res, model, cfg) {
+  const body = await res.text().catch(() => '')
+  let hint = ''
+  try { hint = JSON.parse(body)?.error?.message ?? JSON.parse(body)?.error?.status ?? '' } catch {}
+  console.error(`AI provider ${res.status} (${cfg.kind} ${cfg.model}):`, scrub(hint || body))
+  const s = res.status
+  if (s === 400 && /API_KEY_INVALID|api key not valid/i.test(hint + body)) {
+    return new ApiError(502, 'The AI API key is invalid — paste a fresh key in Admin → Integrations → AI Assistant.')
+  }
+  if (s === 400) return new ApiError(502, 'The AI provider rejected the request format — report this to the developer.')
+  if (s === 401) return new ApiError(502, `Invalid ${cfg.isGemini ? 'Gemini' : 'AI'} credentials — re-save the API key in Integrations.`)
+  if (s === 403) return new ApiError(502, 'AI provider denied access — enable the Generative Language API for this key and check key restrictions in Google AI Studio.')
+  if (s === 404) return new ApiError(502, `AI model "${model}" is not available to this key — set AI_MODEL to a supported model (e.g. gemini-2.0-flash or gemini-1.5-flash).`)
+  if (s === 429) return new ApiError(503, 'AI quota/rate limit reached — wait a minute or check the provider plan. The form works fine without AI.')
+  if (s >= 500) return new ApiError(502, 'AI provider is temporarily unavailable — try again shortly.')
+  return new ApiError(502, `AI provider error ${s}.`)
+}
+
+/** Call the configured provider; returns the generated text. Throws ApiError. */
+export async function callAi(env, cfg, { system, user, signal }) {
+  if (cfg.kind === 'gemini') {
+    const res = await fetch(`${cfg.base}/models/${encodeURIComponent(cfg.model)}:generateContent`, {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json', ...cfg.authHeader },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: `${system}\n\n${user}` }] }],
+        generationConfig: { temperature: 0.7, responseMimeType: 'application/json' },
+      }),
+    })
+    if (!res.ok) throw await providerError(res, cfg.model, cfg)
+    const data = await res.json()
+    return (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('')
+  }
+  const post = (withFormat) => fetch(`${cfg.base}/chat/completions`, {
+    method: 'POST', signal,
+    headers: { 'Content-Type': 'application/json', ...cfg.authHeader },
+    body: JSON.stringify({
+      model: cfg.model, temperature: 0.7,
+      ...(withFormat ? { response_format: { type: 'json_object' } } : {}),
+      messages: [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ],
+    }),
+  })
+  let res = await post(true)
+  if (res.status === 400) res = await post(false) // provider without response_format
+  if (!res.ok) throw await providerError(res, cfg.model, cfg)
+  const data = await res.json()
+  return data.choices?.[0]?.message?.content ?? ''
 }
 
 export async function generateAnimalListing(env, auth, body) {
   requireRole(auth, ['superAdmin'])
-  const { base, model, authHeader } = resolveAiConfig(env)
+  const cfg = resolveAiConfig(env)
+  const { model } = cfg
 
   const input = {
     species: str(body?.species, 'species'),
@@ -73,6 +142,12 @@ export async function generateAnimalListing(env, auth, body) {
   }
 
   if (!env.AI_API_KEY) {
+    // Distinguish "nothing saved" from "saved but undecryptable" — the latter
+    // almost always means SECRETS_ENCRYPTION_KEY is missing in Vercel env.
+    const [row] = await dbList(env, 'app_secrets', 'name=eq.AI_API_KEY&limit=1', 'name').catch(() => [])
+    if (row) {
+      throw new ApiError(503, 'An AI key is saved but could not be decrypted — set SECRETS_ENCRYPTION_KEY in the Vercel environment (same value as SECRETS_ENCRYPTION_KEY docs) and redeploy.')
+    }
     throw new ApiError(503, 'AI provider not configured — save the API key in Admin → Integrations → AI Assistant (Google AI Studio "AIza…" keys auto-detect Gemini; optional AI_BASE_URL/AI_MODEL override).')
   }
   const last = lastGen.get(auth.uid) ?? 0
@@ -84,37 +159,13 @@ export async function generateAnimalListing(env, auth, body) {
   const timer = setTimeout(() => controller.abort(), 45_000)
   let text = ''
   try {
-    const post = (withFormat) => fetch(`${base}/chat/completions`, {
-      method: 'POST', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', ...authHeader },
-      body: JSON.stringify({
-        model, temperature: 0.7,
-        ...(withFormat ? { response_format: { type: 'json_object' } } : {}),
-        messages: [
-          { role: 'system', content: SYS },
-          { role: 'user', content: `Create a listing draft for this animal:\n${JSON.stringify(input, null, 2)}` },
-        ],
-      }),
+    text = await callAi(env, cfg, {
+      system: SYS,
+      user: `Create a listing draft for this animal:\n${JSON.stringify(input, null, 2)}`,
+      signal: controller.signal,
     })
-    let res = await post(true)
-    if (res.status === 400) res = await post(false) // provider without response_format
-    if (res.status === 401) {
-      throw new ApiError(502, 'AI API key was rejected — replace AI_API_KEY in Integrations.')
-    }
-    if (res.status === 403) {
-      throw new ApiError(502, 'AI provider denied access — enable the Generative Language API for this key and check key restrictions/model access.')
-    }
-    if (res.status === 404) {
-      throw new ApiError(502, `AI model "${model}" not found — set AI_MODEL to a supported model.`)
-    }
-    if (res.status === 429) {
-      throw new ApiError(503, 'AI quota exhausted — create the listing manually or retry later. The form works fine without AI.')
-    }
-    if (!res.ok) throw new ApiError(502, `AI provider error ${res.status}`)
-    const data = await res.json()
-    text = data.choices?.[0]?.message?.content ?? ''
   } catch (e) {
-    if (e?.name === 'AbortError') throw new ApiError(504, 'AI provider timed out — try again.')
+    if (e?.name === 'AbortError') throw new ApiError(504, 'AI generation timed out — try again.')
     throw e
   } finally { clearTimeout(timer) }
   lastGen.set(auth.uid, Date.now())

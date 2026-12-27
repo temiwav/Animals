@@ -9,6 +9,8 @@
 // never public image URLs.
 
 import { callApi } from './api'
+import { supabase } from '@/lib/supabase'
+import { animalImagePath, animalImagePublicUrl } from '@/lib/storagePath'
 import { IMAGE_INVENTORY } from '@/data/imageInventory'
 
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024
@@ -16,8 +18,56 @@ export const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
 export function validateImageFile(file: File): string | null {
   if (!ACCEPTED_TYPES.includes(file.type)) return 'Only JPEG, PNG or WebP images are accepted.'
+  if (file.size <= 0) return 'File appears to be empty.'
   if (file.size > MAX_IMAGE_BYTES) return 'Image exceeds 8 MB.'
   return null
+}
+
+// ------------------------------------------------- Supabase Storage uploads
+// Animal catalogue photos go to the public `animal-images` bucket organised as
+// {species}s/{breed}/{animal-name}/{unique}.{ext}. Storage RLS restricts writes
+// to staff (migration 0017); reads are public — catalogue images are already
+// publicly listed in animal_images.
+
+export interface StoredAnimalImage {
+  url: string
+  storagePath: string
+  originalName: string
+  contentType: string
+  sizeBytes: number
+}
+
+export async function uploadAnimalImage(
+  file: File,
+  meta: { animalType?: string; breedSlug?: string; animalName?: string },
+): Promise<StoredAnimalImage> {
+  const err = validateImageFile(file)
+  if (err) throw new Error(err)
+  if (!supabase) throw new Error('Storage is not configured.')
+  const path = animalImagePath({ ...meta, filename: file.name, contentType: file.type })
+  const { error } = await supabase.storage.from('animal-images').upload(path, file, {
+    contentType: file.type, upsert: false, cacheControl: '31536000',
+  })
+  if (error) {
+    if (/row-level security|not authorized|permission/i.test(error.message)) {
+      throw new Error('Upload denied — your account needs a staff role for image uploads.')
+    }
+    throw new Error(`Upload failed: ${error.message}`)
+  }
+  const base = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? ''
+  return {
+    url: animalImagePublicUrl(base, path),
+    storagePath: path,
+    originalName: file.name,
+    contentType: file.type,
+    sizeBytes: file.size,
+  }
+}
+
+/** Remove a stored object (only for rows that came from the bucket). */
+export async function removeStoredAnimalImage(storagePath: string): Promise<void> {
+  if (!supabase || !storagePath) return
+  await supabase.storage.from('animal-images').remove([storagePath]).catch(() => {})
 }
 
 export interface UploadedImage {

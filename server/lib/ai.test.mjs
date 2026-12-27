@@ -68,16 +68,63 @@ describe('generateAnimalListing — provider call (mocked)', () => {
     } finally { restore() }
   })
 
-  it('AIza keys auto-route to the Gemini compat endpoint', async () => {
+  const geminiCompletion = {
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ title: 'Rex the Labrador', description: 'A wonderful companion.' }) }] } }],
+  }
+
+  it('AIza keys call the NATIVE Gemini API with x-goog-api-key (not Bearer/compat)', async () => {
     const { spy, restore } = mockFetch(async (url) =>
-      String(url).includes('/chat/completions')
-        ? new Response(JSON.stringify(completion), { status: 200 })
+      String(url).includes(':generateContent')
+        ? new Response(JSON.stringify(geminiCompletion), { status: 200 })
         : new Response('[]', { status: 200 }))
     try {
-      const r = await generateAnimalListing({ ...env, AI_API_KEY: 'AIza-test' }, admin(), LISTING_BODY)
-      expect(r.draft).toBeTruthy()
-      const call = spy.mock.calls.find((c) => String(c[0]).includes('/chat/completions'))
-      expect(String(call[0])).toContain('generativelanguage.googleapis.com')
+      const r = await generateAnimalListing({ ...env, AI_API_KEY: 'AIza-test-key' }, admin(), LISTING_BODY)
+      expect(r.draft.title).toContain('Rex')
+      const call = spy.mock.calls.find((c) => String(c[0]).includes(':generateContent'))
+      expect(String(call[0])).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent')
+      expect(call[1].headers['x-goog-api-key']).toBe('AIza-test-key')
+      expect(call[1].headers.Authorization).toBeUndefined()
+      expect(JSON.stringify(r)).not.toContain('AIza-test-key')
+      // compat endpoint must NOT be used for a native key
+      expect(spy.mock.calls.some((c) => String(c[0]).includes('/v1beta/openai/'))).toBe(false)
+    } finally { restore() }
+  })
+
+  it('Gemini 429 → distinct quota message; key never leaked', async () => {
+    const { restore } = mockFetch(async (url) =>
+      String(url).includes(':generateContent')
+        ? new Response('{"error":{"message":"quota"}}', { status: 429 })
+        : new Response('[]', { status: 200 }))
+    try {
+      const e = await generateAnimalListing({ ...env, AI_API_KEY: 'AIza-test' }, admin(), LISTING_BODY).catch((x) => x)
+      expect(e.status).toBe(503)
+      expect(e.message).toMatch(/quota|rate/i)
+      expect(e.message).not.toContain('AIza')
+    } finally { restore() }
+  })
+
+  it('Gemini 404 → model-unavailable message naming the model', async () => {
+    const { restore } = mockFetch(async (url) =>
+      String(url).includes(':generateContent')
+        ? new Response('{"error":{"message":"not found"}}', { status: 404 })
+        : new Response('[]', { status: 200 }))
+    try {
+      const e = await generateAnimalListing({ ...env, AI_API_KEY: 'AIza-test' }, admin(), LISTING_BODY).catch((x) => x)
+      expect(e.status).toBe(502)
+      expect(e.message).toContain('gemini-2.0-flash')
+    } finally { restore() }
+  })
+
+  it('saved-but-undecryptable key → SECRETS_ENCRYPTION_KEY diagnostic (not "not configured")', async () => {
+    const { restore } = mockFetch(async (url) =>
+      String(url).includes('app_secrets')
+        ? new Response('[{"name":"AI_API_KEY"}]', { status: 200 })
+        : new Response('[]', { status: 200 }))
+    try {
+      const e = await generateAnimalListing(
+        { SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k' }, admin(), LISTING_BODY).catch((x) => x)
+      expect(e.status).toBe(503)
+      expect(e.message).toContain('SECRETS_ENCRYPTION_KEY')
     } finally { restore() }
   })
 
@@ -179,17 +226,30 @@ describe('testIntegration — ai', () => {
     } finally { restore() }
   })
 
-  it('Gemini keys probe the same compat endpoint generation uses', async () => {
+  it('Gemini keys probe the native model endpoint with x-goog-api-key', async () => {
     const { spy, restore } = mockFetch(async (url) =>
       String(url).includes('generativelanguage.googleapis.com')
-        ? new Response('{"error":"invalid"}', { status: 400 }) : postgrest.clone())
+        ? new Response('{"name":"models/gemini-2.0-flash"}', { status: 200 }) : postgrest.clone())
     try {
       const r = await testIntegration({ ...env, AI_API_KEY: 'AIza-xyz' }, ADMIN, { id: 'ai' })
       expect(r.ok).toBe(true)
       expect(r.detail).toContain('gemini-2.0-flash')
       const probe = spy.mock.calls.find((c) => String(c[0]).includes('generativelanguage'))
-      expect(String(probe[0])).toBe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions')
-      expect(probe[1].headers.Authorization).toBe('Bearer AIza-xyz')
+      expect(String(probe[0])).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash')
+      expect(probe[1].headers['x-goog-api-key']).toBe('AIza-xyz')
+      expect(probe[1].headers.Authorization).toBeUndefined()
+    } finally { restore() }
+  })
+
+  it('Gemini API_KEY_INVALID body → "invalid key" message', async () => {
+    const { restore } = mockFetch(async (url) =>
+      String(url).includes('generativelanguage.googleapis.com')
+        ? new Response('{"error":{"message":"API_KEY_INVALID"}}', { status: 400 }) : postgrest.clone())
+    try {
+      const r = await testIntegration({ ...env, AI_API_KEY: 'AIza-bad' }, ADMIN, { id: 'ai' })
+      expect(r.ok).toBe(false)
+      expect(r.detail).toMatch(/invalid/i)
+      expect(r.detail).not.toContain('AIza-bad')
     } finally { restore() }
   })
 

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Star, Trash2, ImageIcon, ArrowUp, ArrowDown, Upload, Sparkles } from 'lucide-react'
 import { getAnimal, saveAnimal, createAnimal, listAdminBreeds, listAnimalImages, saveAnimalImage, deleteAnimalImage } from '@/services/admin'
 import { generateAnimalListing, type AiListingDraft } from '@/services/ai'
-import { uploadImage, validateImageFile, inventoryFor } from '@/services/images'
+import { uploadAnimalImage, removeStoredAnimalImage, validateImageFile, inventoryFor } from '@/services/images'
 import { Button, Field, Input, Select } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { PageTitle, Card, Loading, ErrorBox, Notice } from './shared'
@@ -282,15 +282,15 @@ export default function AnimalForm() {
         </div>
       </form>
 
-      {!isNew && <ImageManager animalId={id!} animalType={form.animalType} breedId={form.breedId} breeds={breeds ?? []} animalCode={form.animalCode || id!} />}
+      {!isNew && <ImageManager animalId={id!} animalType={form.animalType} breedId={form.breedId} breeds={breeds ?? []} animalCode={form.animalCode || id!} animalName={form.name} />}
     </div>
   )
 }
 
 // ---------------------------------------------------------- image manager
-interface ImgDoc { id: string; url: string; caption?: string; alt?: string; primary?: boolean; sortOrder?: number; source?: string }
+interface ImgDoc { id: string; url: string; caption?: string; alt?: string; primary?: boolean; sortOrder?: number; source?: string; storagePath?: string | null; originalName?: string | null }
 
-function ImageManager({ animalId, animalType, breedId, breeds, animalCode }: { animalId: string; animalType: string; breedId: string; breeds: { id: string; slug?: string }[]; animalCode: string }) {
+function ImageManager({ animalId, animalType, breedId, breeds, animalName }: { animalId: string; animalType: string; breedId: string; breeds: { id: string; slug?: string }[]; animalCode: string; animalName?: string }) {
   const qc = useQueryClient()
   const { data: images } = useQuery({ queryKey: ['animal-images', animalId], queryFn: () => listAnimalImages(animalId) })
   const [pickOpen, setPickOpen] = useState(false)
@@ -310,15 +310,31 @@ function ImageManager({ animalId, animalType, breedId, breeds, animalCode }: { a
     refresh()
   }
 
-  const onFile = async (f?: File) => {
-    if (!f) return
-    const v = validateImageFile(f)
-    if (v) { setErr(v); return }
+  const onFiles = async (files?: FileList | null) => {
+    if (!files?.length) return
     setBusy(true); setErr(null)
+    let sort = sorted.length
     try {
-      const up = await uploadImage(f, animalCode)
-      await associate(up.url, { width: up.width, height: up.height, bytes: up.bytes, format: up.format, publicId: up.publicId, source: 'cloudinary' })
+      for (const f of Array.from(files)) {
+        const v = validateImageFile(f)
+        if (v) { setErr(`${f.name}: ${v}`); continue }
+        const up = await uploadAnimalImage(f, { animalType, breedSlug, animalName })
+        await saveAnimalImage(animalId, imgId(), {
+          url: up.url, storagePath: up.storagePath, originalName: up.originalName,
+          contentType: up.contentType, sizeBytes: up.sizeBytes,
+          sortOrder: sort++, primary: sorted.length === 0 && sort === 1,
+          source: 'supabase-storage', alt: animalName ?? '',
+        })
+      }
+      refresh()
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false); if (fileRef.current) fileRef.current.value = '' }
+  }
+
+  const remove = async (img: ImgDoc) => {
+    if (!confirm(`Remove ${img.originalName ?? 'this image'}?${img.storagePath ? ' The file will be deleted from storage.' : ''}`)) return
+    await deleteAnimalImage(animalId, img.id)
+    if (img.storagePath) await removeStoredAnimalImage(img.storagePath)
+    refresh()
   }
 
   const move = async (img: ImgDoc, dir: -1 | 1) => {
@@ -342,10 +358,10 @@ function ImageManager({ animalId, animalType, breedId, breeds, animalCode }: { a
         <div className="flex gap-2">
           <Button size="sm" variant="outline" onClick={() => setPickOpen(!pickOpen)}><ImageIcon className="h-4 w-4" /> Library</Button>
           <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={busy}
-            title="Signed upload via the backend (requires deployed Worker + Cloudinary secrets)">
+            title="Upload to Supabase Storage (animal-images/{species}/{breed}/{name})">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} Upload
           </Button>
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+          <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => onFiles(e.target.files)} />
         </div>
       </div>
       {err && <ErrorBox>{err}</ErrorBox>}
@@ -375,7 +391,7 @@ function ImageManager({ animalId, animalType, breedId, breeds, animalCode }: { a
                 <button type="button" onClick={() => move(img, -1)}><ArrowUp className="h-4 w-4 text-white" /></button>
                 <button type="button" onClick={() => move(img, 1)}><ArrowDown className="h-4 w-4 text-white" /></button>
                 <button type="button" onClick={() => { const c = prompt('Caption', img.caption ?? ''); if (c != null) saveAnimalImage(animalId, img.id, { caption: c }).then(refresh) }} className="text-[10px] text-white">cap</button>
-                <button type="button" onClick={() => deleteAnimalImage(animalId, img.id).then(refresh)}><Trash2 className="h-4 w-4 text-red-300" /></button>
+                <button type="button" onClick={() => remove(img)}><Trash2 className="h-4 w-4 text-red-300" /></button>
               </div>
             </div>
           ))}
