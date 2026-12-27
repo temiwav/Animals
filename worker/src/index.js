@@ -40,6 +40,12 @@ const ROUTES = {
   'POST /sendTestEmail': sendTestEmail,
   'POST /setIntegrationSecret': setIntegrationSecret,
   'POST /generateAnimalListing': generateAnimalListing,
+  // Self-diagnostic — returns the caller's resolved roles (never secrets).
+  'POST /whoami': (_env, auth) => ({
+    uid: auth.uid, email: auth.email,
+    roles: Object.keys(auth).filter((k) => auth[k] === true),
+    rolesLookupError: auth._rolesError ?? null,
+  }),
 }
 
 const ALLOWED_ORIGINS = (env) =>

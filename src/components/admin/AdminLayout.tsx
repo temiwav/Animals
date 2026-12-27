@@ -6,6 +6,7 @@ import {
   Images, BarChart3, Plug,
 } from 'lucide-react'
 import { useAuth, type StaffRole } from '@/contexts/AuthContext'
+import { callApi } from '@/services/api'
 import { Logo } from '@/components/Logo'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +36,17 @@ const NAV: NavItem[] = [
 export default function AdminLayout() {
   const { loading, user, hasRole, claims } = useAuth()
   const [open, setOpen] = useState(false)
+  const [diag, setDiag] = useState<string | null>(null)
+  const [diagBusy, setDiagBusy] = useState(false)
   const location = useLocation()
+  const checkBackend = async () => {
+    setDiagBusy(true)
+    try {
+      const r = await callApi<Record<string, never>, { uid: string; email: string; roles: string[]; rolesLookupError: string | null }>('whoami', {})
+      setDiag(JSON.stringify(r, null, 2))
+    } catch (e) { setDiag(`Backend call failed: ${(e as Error).message}`) }
+    finally { setDiagBusy(false) }
+  }
   const items = NAV.filter((n) => hasRole(n.roles))
   const roleList = Object.entries(claims).filter(([, v]) => v === true).map(([k]) => k)
 
@@ -49,7 +60,14 @@ export default function AdminLayout() {
         <ShieldCheck className="mx-auto h-10 w-10 text-ink/30" />
         <h1 className="font-display mt-4 text-2xl font-semibold">Administrator access required</h1>
         <p className="mt-2 text-sm text-ink/55">This area is restricted to the verified PawMart administrator account.</p>
-        <Link to="/" className="btn-pill mt-6 inline-block bg-green text-white">Back to storefront</Link>
+        <p className="mt-2 break-all text-xs text-ink/40">uid: {user?.id} · frontend roles: {roleList.join(', ') || 'none'}</p>
+        <div className="mt-4 flex items-center justify-center gap-3">
+          <Link to="/" className="btn-pill inline-block bg-green text-white">Back to storefront</Link>
+          <button onClick={checkBackend} className="btn-pill inline-block bg-ink/10 text-ink" disabled={diagBusy}>
+            {diagBusy ? 'Checking…' : 'Check backend roles'}
+          </button>
+        </div>
+        {diag && <pre className="mt-4 overflow-x-auto rounded-xl bg-ink/5 p-3 text-left text-xs">{diag}</pre>}
       </div>
     )
   }

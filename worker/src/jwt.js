@@ -51,10 +51,16 @@ export async function verifyIdToken(token, env) {
   // Staff roles → same claims shape requireRole() expects. A failed lookup
   // must not silently degrade to no-roles — log it (wrangler tail) so a 403
   // here is distinguishable from a genuine non-admin user.
+  let rolesErr = null
   const roles = await dbList(env, 'staff_roles', `user_id=eq.${payload.sub}&select=role`)
-    .catch((e) => { console.error(`staff_roles lookup failed for uid ${payload.sub}:`, e?.message ?? e); return [] })
+    .catch((e) => {
+      rolesErr = e?.message ?? String(e)
+      console.error(`staff_roles lookup failed for uid ${payload.sub}:`, rolesErr)
+      return []
+    })
   const auth = { uid: payload.sub, email: payload.email ?? null }
   for (const r of roles) auth[r.role] = true
+  if (rolesErr) auth._rolesError = rolesErr // surfaced via /whoami diagnostics
   return auth
 }
 
