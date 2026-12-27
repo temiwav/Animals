@@ -3,6 +3,9 @@
 // api/lib handlers; Postgres access is service-role + SECURITY DEFINER RPCs.
 import { dispatch } from '../server/dispatch.js'
 
+// AI generation can run ~30s; default serverless timeout (10-15s) kills it.
+export const config = { maxDuration: 60 }
+
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end()
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })

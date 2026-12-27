@@ -6,8 +6,9 @@
 //   AI_MODEL     — var (optional). Default gpt-4o-mini / gemini-2.0-flash.
 // If unconfigured → honest 503, never a fake draft.
 
+import { createHash } from 'node:crypto'
 import { ApiError } from './jwt.js'
-import { dbInsert, rid } from './db.js'
+import { dbInsert, dbList, rid } from './db.js'
 import { requireRole, audit } from './handlers.js'
 import { str } from './validate.js'
 
@@ -33,15 +34,7 @@ const lastGen = new Map() // uid → ts (per-isolate rate limit)
 
 export async function generateAnimalListing(env, auth, body) {
   requireRole(auth, ['superAdmin'])
-  if (!env.AI_API_KEY) {
-    throw new ApiError(503, 'AI provider not configured — set AI_API_KEY as a Worker secret (Google AI Studio "AIza…" keys auto-detect Gemini; optional AI_BASE_URL/AI_MODEL vars override).')
-  }
-  const last = lastGen.get(auth.uid) ?? 0
-  if (Date.now() - last < COOLDOWN_MS) {
-    throw new ApiError(429, `Please wait ${Math.ceil((COOLDOWN_MS - (Date.now() - last)) / 1000)}s before generating again.`)
-  }
-
-  const isGemini = String(env.AI_API_KEY).startsWith('AIza')
+  const isGemini = String(env.AI_API_KEY ?? '').startsWith('AIza')
   const base = (env.AI_BASE_URL ?? (isGemini ? GEMINI_BASE : 'https://api.openai.com/v1')).replace(/\/$/, '')
   const model = env.AI_MODEL ?? (isGemini ? 'gemini-2.0-flash' : 'gpt-4o-mini')
 
@@ -55,6 +48,25 @@ export async function generateAnimalListing(env, auth, body) {
     weightKg: body?.weightKg ? String(body.weightKg) : 'not specified',
     healthNotes: body?.healthNotes ? String(body.healthNotes) : 'none supplied',
     extraNotes: body?.extraNotes ? String(body.extraNotes) : 'none',
+  }
+
+  // Reuse: an identical request served a draft before → return it instead of
+  // burning tokens again — works even when the provider is unconfigured, and
+  // never counts against the generation cooldown. force=true regenerates.
+  const inputHash = createHash('sha256').update(JSON.stringify(input)).digest('hex')
+  if (body?.force !== true) {
+    const [hit] = await dbList(env, 'ai_generations',
+      `kind=eq.animal_listing&"inputHash"=eq.${inputHash}&order="createdAt".desc&limit=1`, 'draft')
+      .catch(() => [])
+    if (hit?.draft?.title) return { draft: hit.draft, cached: true, configured: true }
+  }
+
+  if (!env.AI_API_KEY) {
+    throw new ApiError(503, 'AI provider not configured — save the API key in Admin → Integrations → AI Assistant (Google AI Studio "AIza…" keys auto-detect Gemini; optional AI_BASE_URL/AI_MODEL override).')
+  }
+  const last = lastGen.get(auth.uid) ?? 0
+  if (Date.now() - last < COOLDOWN_MS) {
+    throw new ApiError(429, `Please wait ${Math.ceil((COOLDOWN_MS - (Date.now() - last)) / 1000)}s before generating again.`)
   }
 
   const controller = new AbortController()
@@ -111,7 +123,7 @@ export async function generateAnimalListing(env, auth, body) {
   draft.model = model
 
   await dbInsert(env, 'ai_generations', {
-    id: rid(), uid: auth.uid, kind: 'animal_listing', input, model,
+    id: rid(), uid: auth.uid, kind: 'animal_listing', input, inputHash, draft, model,
     status: 'generated', createdAt: new Date().toISOString(),
   }).catch(() => {})
   await audit(env, auth.uid, 'ai_generate_listing', 'ai_generations', input.name, { breed: input.breedName })

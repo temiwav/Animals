@@ -32,7 +32,8 @@ export interface GenerateListingInput {
   weightKg?: string
   healthNotes?: string
   extraNotes?: string
+  force?: boolean // regenerate instead of reusing a stored draft
 }
 
 export const generateAnimalListing = (input: GenerateListingInput) =>
-  callApi<GenerateListingInput, { draft: AiListingDraft }>('generateAnimalListing', input)
+  callApi<GenerateListingInput, { draft: AiListingDraft; cached?: boolean }>('generateAnimalListing', input)

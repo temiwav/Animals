@@ -81,6 +81,66 @@ describe('generateAnimalListing — provider call (mocked)', () => {
     } finally { restore() }
   })
 
+  it('persists the draft + inputHash so it can be reused', async () => {
+    const { spy, restore } = mockFetch(async (url) =>
+      String(url).includes('/chat/completions')
+        ? new Response(JSON.stringify(completion), { status: 200 })
+        : new Response('[]', { status: 200 }))
+    try {
+      await generateAnimalListing(env, admin(), LISTING_BODY)
+      const insert = spy.mock.calls.find((c) => String(c[0]).includes('ai_generations') && c[1]?.method === 'POST')
+      const body = JSON.parse(insert?.[1]?.body ?? '{}')
+      const row = Array.isArray(body) ? body[0] : body
+      expect(row.draft?.title).toContain('Rex')
+      expect(row.inputHash).toMatch(/^[a-f0-9]{64}$/)
+    } finally { restore() }
+  })
+
+  it('cache hit: identical input returns the stored draft with zero provider calls', async () => {
+    const stored = { draft: { title: 'Rex the Labrador', description: 'cached' } }
+    const { spy, restore } = mockFetch(async (url) =>
+      String(url).includes('ai_generations')
+        ? new Response(JSON.stringify([stored]), { status: 200 })
+        : new Response('[]', { status: 200 }))
+    try {
+      const r = await generateAnimalListing(env, admin(), LISTING_BODY)
+      expect(r.cached).toBe(true)
+      expect(r.draft.title).toBe('Rex the Labrador')
+      expect(spy.mock.calls.some((c) => String(c[0]).includes('/chat/completions'))).toBe(false)
+    } finally { restore() }
+  })
+
+  it('cache hit works even with no API key configured (free draft reuse)', async () => {
+    const stored = { draft: { title: 'Rex', description: 'cached' } }
+    const { restore } = mockFetch(async (url) =>
+      String(url).includes('ai_generations')
+        ? new Response(JSON.stringify([stored]), { status: 200 })
+        : new Response('[]', { status: 200 }))
+    try {
+      const r = await generateAnimalListing(
+        { SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k' }, admin(), LISTING_BODY)
+      expect(r.cached).toBe(true)
+    } finally { restore() }
+  })
+
+  it('force=true bypasses the cache and calls the provider', async () => {
+    const stored = { draft: { title: 'Old', description: 'stale' } }
+    const { spy, restore } = mockFetch(async (url) => {
+      if (String(url).includes('/chat/completions')) {
+        return new Response(JSON.stringify(completion), { status: 200 })
+      }
+      return String(url).includes('ai_generations')
+        ? new Response(JSON.stringify([stored]), { status: 200 })
+        : new Response('[]', { status: 200 })
+    })
+    try {
+      const r = await generateAnimalListing(env, admin(), { ...LISTING_BODY, force: true })
+      expect(r.cached).toBeUndefined()
+      expect(r.draft.title).toContain('Rex')
+      expect(spy.mock.calls.some((c) => String(c[0]).includes('/chat/completions'))).toBe(true)
+    } finally { restore() }
+  })
+
   it('propagates provider auth failure as 502, key never in message', async () => {
     const { restore } = mockFetch(async (url) =>
       String(url).includes('/chat/completions')
@@ -112,6 +172,33 @@ describe('testIntegration — ai', () => {
       expect(r.detail).toContain('gpt-4o-mini')
       const modelCall = spy.mock.calls.find((c) => String(c[0]).endsWith('/models'))
       expect(modelCall[1].headers.Authorization).toBe('Bearer sk-test-key')
+    } finally { restore() }
+  })
+
+  it('Gemini keys probe the native models endpoint with x-goog-api-key', async () => {
+    const { spy, restore } = mockFetch(async (url) =>
+      String(url).includes('generativelanguage.googleapis.com')
+        ? new Response('{}', { status: 200 }) : postgrest.clone())
+    try {
+      const r = await testIntegration({ ...env, AI_API_KEY: 'AIza-xyz' }, ADMIN, { id: 'ai' })
+      expect(r.ok).toBe(true)
+      expect(r.detail).toContain('gemini-2.0-flash')
+      const probe = spy.mock.calls.find((c) => String(c[0]).includes('v1beta/models/'))
+      expect(probe[1].headers['x-goog-api-key']).toBe('AIza-xyz')
+      expect(probe[1].headers.Authorization).toBeUndefined()
+      expect(String(probe[0])).toContain('gemini-2.0-flash')
+    } finally { restore() }
+  })
+
+  it('Gemini probe 404 → honest "model not found", key not leaked', async () => {
+    const { restore } = mockFetch(async (url) =>
+      String(url).includes('generativelanguage.googleapis.com')
+        ? new Response('not found', { status: 404 }) : postgrest.clone())
+    try {
+      const r = await testIntegration({ ...env, AI_API_KEY: 'AIza-xyz' }, ADMIN, { id: 'ai' })
+      expect(r.ok).toBe(false)
+      expect(r.detail).toContain('gemini-2.0-flash')
+      expect(r.detail).not.toContain('AIza-xyz')
     } finally { restore() }
   })
 

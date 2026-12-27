@@ -123,18 +123,20 @@ export default function AnimalForm() {
     } finally { setSaving(false) }
   }
 
-  const generateDraft = async () => {
+  const generateDraft = async (force = false) => {
     const breedDoc = breeds?.find((b) => b.id === form.breedId)
     setAiBusy(true); setAiErr(null); setAiDraft(null)
     try {
       const health = [form.vaccinated && 'vaccinated', form.dewormed && 'dewormed',
         form.healthExamined && 'vet examined', form.microchipped && 'microchipped'].filter(Boolean).join(', ')
-      const { draft } = await generateAnimalListing({
+      const { draft, cached } = await generateAnimalListing({
         species: form.animalType, breedName: breedDoc?.name ?? '', name: form.name || '(unnamed)',
         gender: form.gender, ageOrDob: form.dateOfBirth || (form.ageMonths ? `${form.ageMonths} months` : ''),
         colour: form.colour, weightKg: form.weightKg, healthNotes: health, extraNotes: form.characteristics,
+        ...(force ? { force: true } : {}),
       })
       setAiDraft(draft)
+      if (cached) setNotice('Reused your saved AI draft for these details — no tokens consumed.')
     } catch (e) {
       setAiErr((e as Error).message)
     } finally { setAiBusy(false) }
@@ -189,7 +191,7 @@ export default function AnimalForm() {
               <h2 className="font-semibold">AI listing assistant</h2>
               <p className="text-xs text-ink/55">Generates a draft from the details above. AI never invents medical facts — review everything before saving.</p>
             </div>
-            <Button type="button" variant="outline" disabled={aiBusy || !form.breedId} onClick={generateDraft}>
+            <Button type="button" variant="outline" disabled={aiBusy || !form.breedId} onClick={() => generateDraft()}>
               {aiBusy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
               Generate draft
             </Button>
@@ -208,6 +210,7 @@ export default function AnimalForm() {
               </div>
               <div className="mt-3 flex gap-2">
                 <Button type="button" onClick={() => applyDraft(aiDraft)}>Apply to form</Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => generateDraft(true)} disabled={aiBusy}>Generate fresh</Button>
                 <Button type="button" variant="outline" onClick={() => setAiDraft(null)}>Discard</Button>
               </div>
             </div>

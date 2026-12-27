@@ -137,13 +137,25 @@ export async function testIntegration(env, auth, body) {
     } else if (id === 'ai') {
       if (!env.AI_API_KEY) throw new ApiError(400, 'AI_API_KEY is not configured — save the credential first.')
       const isGemini = String(env.AI_API_KEY).startsWith('AIza')
-      const base = (env.AI_BASE_URL ?? (isGemini ? 'https://generativelanguage.googleapis.com/v1beta/openai' : 'https://api.openai.com/v1')).replace(/\/$/, '')
-      // GET /models validates the key without creating any billable completion.
-      const res = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${env.AI_API_KEY}`, Accept: 'application/json' } })
-      if (res.status === 401 || res.status === 403) throw new ApiError(502, 'AI provider rejected the credential — check the API key.')
-      if (!res.ok) throw new ApiError(502, `AI provider responded ${res.status}.`)
       const model = env.AI_MODEL ?? (isGemini ? 'gemini-2.0-flash' : 'gpt-4o-mini')
-      result = { ok: true, detail: `Provider authenticated (${redactedBase(base)}). Model in use: ${model}. No completion generated.` }
+      let res, endpoint
+      if (isGemini && !env.AI_BASE_URL) {
+        // Gemini's compat layer lacks /models — probe the native endpoint.
+        // Free, validates both credential and model name. Key via header, never URL.
+        endpoint = 'generativelanguage.googleapis.com'
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}`, {
+          headers: { 'x-goog-api-key': env.AI_API_KEY, Accept: 'application/json' },
+        })
+      } else {
+        // OpenAI / OpenAI-compatible: GET /models validates auth, zero tokens.
+        const base = (env.AI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '')
+        endpoint = redactedBase(base)
+        res = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${env.AI_API_KEY}`, Accept: 'application/json' } })
+      }
+      if (res.status === 401 || res.status === 403) throw new ApiError(502, 'AI provider rejected the credential — check the API key.')
+      if (res.status === 404) throw new ApiError(502, `Model "${model}" not found on the provider — update AI_MODEL.`)
+      if (!res.ok) throw new ApiError(502, `AI provider responded ${res.status}.`)
+      result = { ok: true, detail: `Provider authenticated (${endpoint}). Model verified: ${model}. No completion generated.` }
     } else if (id === 'email' || id === 'resend') {
       if (!env.RESEND_API_KEY) throw new ApiError(400, 'RESEND_API_KEY is not configured — set the Worker secret first.')
       if (!env.RESEND_FROM_EMAIL) throw new ApiError(400, 'RESEND_FROM_EMAIL is not configured.')
