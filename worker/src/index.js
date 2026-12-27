@@ -12,6 +12,7 @@ import { initializePayment, verifyPayment, getPaymentStatus, bachsWebhook, refun
 import { adminUpdateOrderStatus, adminSaveDelivery } from './admin.js'
 import { getImageUploadSignature, getMedicalUploadSignature, generateMedicalDocumentAccess, registerMedicalDocument, listSharedMedicalDocuments } from './media.js'
 import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail } from './integrations.js'
+import { generateAnimalListing } from './ai.js'
 import { setIntegrationSecret, withSecrets } from './secrets.js'
 
 const ROUTES = {
@@ -38,7 +39,7 @@ const ROUTES = {
   'POST /setBachsEnvironment': setBachsEnvironment,
   'POST /sendTestEmail': sendTestEmail,
   'POST /setIntegrationSecret': setIntegrationSecret,
-  'POST /generateAnimalListing': () => { throw new ApiError(404, 'AI listing generation is not available on this deployment.') },
+  'POST /generateAnimalListing': generateAnimalListing,
 }
 
 const ALLOWED_ORIGINS = (env) =>

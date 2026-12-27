@@ -116,6 +116,7 @@ const router = createBrowserRouter([
       { path: 'media', element: <MediaAdmin /> },
       { path: 'reports', element: <ReportsAdmin /> },
       { path: 'integrations', element: <IntegrationsAdmin /> },
+      { path: 'integration', element: <Navigate to="/admin/integrations" replace /> },
       { path: 'activity', element: <ActivityAdmin /> },
     ],
   },

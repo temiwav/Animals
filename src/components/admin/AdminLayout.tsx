@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, Link } from 'react-router-dom'
+import { NavLink, Outlet, Link, Navigate, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, PawPrint, Dna, FolderTree, Stethoscope, Users, Package,
   CreditCard, Truck, Tag, Star, Settings, ShieldCheck, ScrollText, Menu, X, Store,
@@ -33,12 +33,15 @@ const NAV: NavItem[] = [
 ]
 
 export default function AdminLayout() {
-  const { loading, hasRole, claims } = useAuth()
+  const { loading, user, hasRole, claims } = useAuth()
   const [open, setOpen] = useState(false)
+  const location = useLocation()
   const items = NAV.filter((n) => hasRole(n.roles))
   const roleList = Object.entries(claims).filter(([, v]) => v === true).map(([k]) => k)
 
   if (loading) return <div className="container-paw py-20 text-center text-ink/55">Loading…</div>
+  // Signed-out visitors go to login and return here after authenticating.
+  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
   // Admin area is superAdmin-only — staff/customer accounts are denied.
   if (!hasRole('superAdmin')) {
     return (

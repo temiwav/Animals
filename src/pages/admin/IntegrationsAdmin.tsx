@@ -188,10 +188,15 @@ export default function IntegrationsAdmin() {
           {testEmailMsg && <p className="mt-2 text-xs text-green">{testEmailMsg}</p>}
         </IntegrationCard>
 
-        <IntegrationCard title="AI — Listing generator">
-          <Row label="Status" value="Not installed" ok={null} />
-          <p className="mt-3 text-xs text-ink/50">AI integration is intentionally deferred and will be implemented separately later. Animal listings are created and edited manually.</p>
-        </IntegrationCard>
+        {data.ai && (
+          <IntegrationCard title="AI — Listing generator">
+            <Row label="API key (Worker secret)" value={data.ai.configured ? 'configured' : 'missing'} ok={data.ai.configured} />
+            <Row label="Model" value={data.ai.model} ok={null} />
+            <SecretField name="AI_API_KEY" label="API key — update" onSaved={(m) => { setNotice(m); void refetch() }} />
+            <SecretField name="AI_MODEL" label="Model — update" onSaved={(m) => { setNotice(m); void refetch() }} />
+            <p className="mt-3 text-xs text-ink/50">{data.ai.note}</p>
+          </IntegrationCard>
+        )}
       </div>
 
       <ConfirmDialog
