@@ -58,7 +58,7 @@ if (!creds.customer?.email) {
     })
     for (const ep of ['adminUpdateOrderStatus', 'setIntegrationSecret', 'generateAnimalListing', 'refundPayment']) {
       const s = await page.evaluate(async ([ep, token]) => {
-        const r = await fetch(`https://pawmart-api.pawmart.workers.dev/${ep}`, {
+        const r = await fetch(`https://www.pawmartpet.shop/api/${ep}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ roles: ['superAdmin'], role: 'superAdmin' }), // forged claims — must be ignored
@@ -89,7 +89,7 @@ if (!creds.admin?.email) {
       return k ? JSON.parse(localStorage.getItem(k))?.access_token : null
     })
     const s = await page.evaluate(async (token) => {
-      const r = await fetch('https://pawmart-api.pawmart.workers.dev/getIntegrationStatus', {
+      const r = await fetch('https://www.pawmartpet.shop/api/getIntegrationStatus', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: '{}',
       })
       return r.status

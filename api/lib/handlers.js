@@ -1,4 +1,4 @@
-// Trusted business operations — Cloudflare Worker on Supabase Postgres.
+// Trusted business operations — serverless API on Supabase Postgres.
 // Atomic multi-write operations run inside SECURITY DEFINER RPC functions
 // (supabase/migrations/0003_functions.sql) — each call is one transaction.
 
@@ -28,6 +28,9 @@ const staffFlag = (auth) => Boolean(auth.superAdmin || auth.orderManager)
 // ---------------------------------------------------------- reserveAnimal
 export async function reserveAnimal(env, auth, body) {
   const animalId = str(body?.animalId, 'animalId')
+  // Opportunistic cleanup — cron runs at most daily on Vercel's free tier,
+  // so expired holds are also released whenever someone reserves.
+  await expireReservations(env).catch(() => 0)
   return dbRpc(env, 'rpc_reserve_animal', { p_animal_id: animalId, p_customer: auth.uid })
 }
 

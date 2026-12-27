@@ -1,9 +1,11 @@
 import { supabase } from '@/lib/supabase'
 
-// Trusted backend API — Cloudflare Worker. Endpoints verify the Supabase
+// Trusted backend API — Vercel serverless functions. Endpoints verify the Supabase
 // access token and run transactional logic via SECURITY DEFINER RPCs.
 
-const BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '')
+// Backend = same-origin Vercel serverless functions under /api.
+// VITE_API_BASE_URL remains an optional override for development/proxies.
+const BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api').replace(/\/$/, '')
 
 export const isApiConfigured = Boolean(BASE)
 

@@ -7,8 +7,8 @@ import { isSupabaseConfigured } from '@/lib/supabase'
 import { Button } from '@/components/ui'
 import { PageTitle, Card, Loading, ErrorBox, Notice, ConfirmDialog } from './shared'
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') ?? ''
-const WEBHOOK_URL = API_BASE ? `${API_BASE}/webhooks/bachs` : null
+const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api').replace(/\/$/, '')
+const WEBHOOK_URL = `${API_BASE.startsWith('http') ? API_BASE : location.origin + API_BASE}/webhooks/bachs`
 
 function StatusDot({ ok }: { ok: boolean | null }) {
   if (ok === null) return <span className="h-2.5 w-2.5 rounded-full bg-ink/20" />
@@ -106,7 +106,7 @@ export default function IntegrationsAdmin() {
     finally { setDiagBusy(false) }
   }
 
-  if (!isApiConfigured) return <ErrorBox>Worker API is not configured — set VITE_API_BASE_URL.</ErrorBox>
+  if (!isApiConfigured) return <ErrorBox>Backend API is not configured — set VITE_API_BASE_URL.</ErrorBox>
   if (isLoading) return <Loading />
   if (error || !data) return (
     <div>
@@ -162,14 +162,14 @@ export default function IntegrationsAdmin() {
           <Row label="Webhook secret" value={b.webhookSecret} ok={b.webhookSecret === 'configured'} />
           <Row label="Base URL" value={b.baseUrl ?? '—'} ok={Boolean(b.baseUrl)} />
           <Row label="Live credentials" value={b.liveCredentials} ok={b.liveCredentials === 'configured'} />
-          <Row label="Webhook endpoint" value={WEBHOOK_URL ?? 'deploy Worker first'} ok={Boolean(WEBHOOK_URL)} />
+          <Row label="Webhook endpoint" value={WEBHOOK_URL} ok={Boolean(WEBHOOK_URL)} />
           <SecretField name="BACHS_API_KEY" label={`API key (${b.environment}) — update`} onSaved={(m) => { setNotice(m); void refetch() }} />
           <SecretField name="BACHS_WEBHOOK_SECRET" label="Webhook secret — update" onSaved={(m) => { setNotice(m); void refetch() }} />
           <Row label="Last webhook" value={b.lastWebhook ? `${b.lastWebhook.type} · ${new Date(b.lastWebhook.receivedAt).toLocaleString()}` : 'none received'} ok={null} />
           <Row label="Last successful payment" value={b.lastPayment ? `${b.lastPayment.reference} · ${(b.lastPayment.amountCents / 100).toFixed(2)} ${b.lastPayment.currency}` : 'none'} ok={b.lastPayment ? true : null} />
           <Row label="Last failed payment" value={b.lastFailedPayment ? `${b.lastFailedPayment.reference} · ${new Date(b.lastFailedPayment.updatedAt).toLocaleString()}` : 'none'} ok={null} />
           <p className="mt-3 text-xs text-ink/50">
-            Register this webhook in the Bachs dashboard: <code className="rounded bg-beige px-1">{WEBHOOK_URL ?? 'https://<worker>/webhooks/bachs'}</code>
+            Register this webhook in the Bachs dashboard: <code className="rounded bg-beige px-1">{WEBHOOK_URL}</code>
           </p>
           <div className="mt-3 flex gap-2">
             {b.environment === 'sandbox'
@@ -188,7 +188,7 @@ export default function IntegrationsAdmin() {
           <p className="mt-3 text-xs text-ink/50">Public animal images use worker-signed uploads; veterinary documents use authenticated (private) delivery with expiring signed URLs.</p>
         </IntegrationCard>
 
-        <IntegrationCard title="Cloudflare Worker" check={undefined}>
+        <IntegrationCard title="Serverless API" check={undefined}>
           <Row label="Reachable" value="yes" ok={data.worker.ok} />
           <Row label="Environment" value={data.worker.environment ?? '—'} ok={null} />
           <Row label="Allowed origins" value={data.worker.frontendOrigin ?? '—'} ok={null} />
@@ -202,7 +202,7 @@ export default function IntegrationsAdmin() {
           <Row label="Last failure" value={data.email.lastFailed ? `${data.email.lastFailed.kind} · ${data.email.lastFailed.error ?? ''}` : 'none'} ok={data.email.lastFailed ? false : null} />
           <SecretField name="RESEND_API_KEY" label="API key — update" onSaved={(m) => { setNotice(m); void refetch() }} />
           <SecretField name="RESEND_FROM_EMAIL" label="From email — update" onSaved={(m) => { setNotice(m); void refetch() }} />
-          <p className="mt-3 text-xs text-ink/50">{data.email.note} Update credentials above, or set them as Worker secrets via wrangler — never in VITE_* variables.</p>
+          <p className="mt-3 text-xs text-ink/50">{data.email.note} Update credentials above, or set them as Vercel env vars — never in VITE_* variables.</p>
           <Button variant="ghost" size="sm" className="mt-2" onClick={sendTest} disabled={testing === 'test-email' || !data.email.configured}>
             {testing === 'test-email' ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Send test email to me
           </Button>

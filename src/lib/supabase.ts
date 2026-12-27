@@ -1,5 +1,5 @@
 // Supabase client — public anon key only. The service-role key lives solely
-// in the Cloudflare Worker secrets; it must NEVER appear here.
+// in the serverless env vars; it must NEVER appear here.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 

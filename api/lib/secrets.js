@@ -1,5 +1,5 @@
 // Integration secrets — two-tier resolution for the Worker.
-//   1. Cloudflare Worker secret/var (env.NAME) always wins — wrangler-managed.
+//   1. Server-side env var (Vercel) always wins.
 //   2. Fallback: app_secrets Postgres row, written by the superAdmin through
 //      setIntegrationSecret. service_role-only table; values are write-only
 //      and never returned by any API response.

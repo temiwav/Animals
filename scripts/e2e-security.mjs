@@ -60,7 +60,7 @@ const apiChecks = await page.evaluate(async () => {
   const out = {}
   for (const ep of ['generateAnimalListing', 'setIntegrationSecret', 'adminUpdateOrderStatus', 'refundPayment']) {
     try {
-      const r = await fetch(`https://pawmart-api.pawmart.workers.dev/${ep}`, {
+      const r = await fetch(`https://www.pawmartpet.shop/api/${ep}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}',
       })
       out[ep] = r.status

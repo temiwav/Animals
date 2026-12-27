@@ -1,4 +1,4 @@
-// Supabase PostgREST client for Cloudflare Workers — service-role key only,
+// Supabase PostgREST client for the serverless backend — service-role key only,
 // never exposed to the browser. Atomic multi-write operations go through the
 // SECURITY DEFINER RPCs in supabase/migrations/0003_functions.sql.
 

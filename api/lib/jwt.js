@@ -1,4 +1,4 @@
-// Supabase JWT verification for Cloudflare Workers — WebCrypto only.
+// Supabase JWT verification for the serverless backend — WebCrypto only.
 // Verifies access tokens against the project's JWKS endpoint, then loads
 // staff roles from Postgres (service key) into a claims object the
 // requireRole() checks consume — identical shape to the old custom-claims.
@@ -49,7 +49,7 @@ export async function verifyIdToken(token, env) {
   if (!ok) throw new ApiError(401, 'Invalid token signature.')
 
   // Staff roles → same claims shape requireRole() expects. A failed lookup
-  // must not silently degrade to no-roles — log it (wrangler tail) so a 403
+  // must not silently degrade to no-roles — log it (function logs) so a 403
   // here is distinguishable from a genuine non-admin user.
   let rolesErr = null
   const roles = await dbList(env, 'staff_roles', `user_id=eq.${payload.sub}&select=role`)
