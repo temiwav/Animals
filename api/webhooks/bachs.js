@@ -1,6 +1,6 @@
 // Bachs payment webhook — HMAC-authenticated, raw body, no session token.
-import { bachsWebhook } from '../server/lib/payments.js'
-import { withSecrets } from '../server/lib/secrets.js'
+import { bachsWebhook } from '../../server/lib/payments.js'
+import { withSecrets } from '../../server/lib/secrets.js'
 
 export const config = { api: { bodyParser: false } }
 
