@@ -6,6 +6,7 @@ import { dbGet, dbList, dbRpc, dbInsert, now } from './db.js'
 import { audit, requireRole } from './handlers.js'
 import { str } from './validate.js'
 import { emailConfigured, senderHint, queueEmail } from './email.js'
+import { resolveAiConfig } from './ai.js'
 
 const b = (v) => (v ? 'configured' : 'missing')
 
@@ -85,9 +86,9 @@ export async function getIntegrationStatus(env, auth) {
     },
     ai: {
       apiKey: b(env.AI_API_KEY),
-      model: env.AI_MODEL ?? (String(env.AI_API_KEY ?? '').startsWith('AIza') ? 'gemini-2.0-flash' : 'gpt-4o-mini'),
-      provider: String(env.AI_API_KEY ?? '').startsWith('AIza') ? 'gemini' : 'openai-compatible',
-      baseUrl: redactedBase(env.AI_BASE_URL ?? (String(env.AI_API_KEY ?? '').startsWith('AIza') ? 'https://generativelanguage.googleapis.com/v1beta/openai' : 'https://api.openai.com/v1')),
+      model: resolveAiConfig(env).model,
+      provider: resolveAiConfig(env).isGemini ? 'gemini' : 'openai-compatible',
+      baseUrl: redactedBase(resolveAiConfig(env).base),
     },
     secrets: {
       // Whether AES-256-GCM credential storage is available (master key in Vercel env).
@@ -135,27 +136,23 @@ export async function testIntegration(env, auth, body) {
       if (!res.ok) throw new ApiError(502, `Cloudinary responded ${res.status} — check credentials.`)
       result = { ok: true, detail: `Usage API reachable for cloud "${env.CLOUDINARY_CLOUD_NAME}".` }
     } else if (id === 'ai') {
-      if (!env.AI_API_KEY) throw new ApiError(400, 'AI_API_KEY is not configured — save the credential first.')
-      const isGemini = String(env.AI_API_KEY).startsWith('AIza')
-      const model = env.AI_MODEL ?? (isGemini ? 'gemini-2.0-flash' : 'gpt-4o-mini')
-      let res, endpoint
-      if (isGemini && !env.AI_BASE_URL) {
-        // Gemini's compat layer lacks /models — probe the native endpoint.
-        // Free, validates both credential and model name. Key via header, never URL.
-        endpoint = 'generativelanguage.googleapis.com'
-        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}`, {
-          headers: { 'x-goog-api-key': env.AI_API_KEY, Accept: 'application/json' },
-        })
-      } else {
-        // OpenAI / OpenAI-compatible: GET /models validates auth, zero tokens.
-        const base = (env.AI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/$/, '')
-        endpoint = redactedBase(base)
-        res = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${env.AI_API_KEY}`, Accept: 'application/json' } })
+      const cfg = resolveAiConfig(env)
+      if (!cfg.key) throw new ApiError(400, 'AI_API_KEY is not configured — save the credential first.')
+      // Probe the EXACT path generation uses — same endpoint, same auth header.
+      // An empty-messages request fails auth validation first: 401/403 = bad key,
+      // anything else (typically 400) = authenticated, zero tokens consumed.
+      const res = await fetch(`${cfg.base}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...cfg.authHeader },
+        body: JSON.stringify({ model: cfg.model, messages: [] }),
+      })
+      if (res.status === 401 || res.status === 403) {
+        throw new ApiError(502, `Provider rejected the credential (${res.status}) — check the API key.`)
       }
-      if (res.status === 401 || res.status === 403) throw new ApiError(502, 'AI provider rejected the credential — check the API key.')
-      if (res.status === 404) throw new ApiError(502, `Model "${model}" not found on the provider — update AI_MODEL.`)
-      if (!res.ok) throw new ApiError(502, `AI provider responded ${res.status}.`)
-      result = { ok: true, detail: `Provider authenticated (${endpoint}). Model verified: ${model}. No completion generated.` }
+      if (res.status === 404) {
+        throw new ApiError(502, `Endpoint not found (${redactedBase(cfg.base)}) — check AI_BASE_URL.`)
+      }
+      result = { ok: true, detail: `Provider authenticated on ${redactedBase(cfg.base)} — the same endpoint and auth header listing generation uses. Model: ${cfg.model}. No completion generated.` }
     } else if (id === 'email' || id === 'resend') {
       if (!env.RESEND_API_KEY) throw new ApiError(400, 'RESEND_API_KEY is not configured — set the Worker secret first.')
       if (!env.RESEND_FROM_EMAIL) throw new ApiError(400, 'RESEND_FROM_EMAIL is not configured.')

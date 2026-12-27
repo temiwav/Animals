@@ -32,11 +32,22 @@ const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/openai'
 const COOLDOWN_MS = 10_000
 const lastGen = new Map() // uid → ts (per-isolate rate limit)
 
+/** Single source of truth for provider resolution — testIntegration and
+ *  generateAnimalListing must never diverge on endpoint/auth/model. */
+export function resolveAiConfig(env) {
+  const isGemini = String(env.AI_API_KEY ?? '').startsWith('AIza')
+  return {
+    isGemini,
+    key: env.AI_API_KEY ?? null,
+    base: (env.AI_BASE_URL ?? (isGemini ? GEMINI_BASE : 'https://api.openai.com/v1')).replace(/\/$/, ''),
+    model: env.AI_MODEL ?? (isGemini ? 'gemini-2.0-flash' : 'gpt-4o-mini'),
+    authHeader: { Authorization: `Bearer ${env.AI_API_KEY}` },
+  }
+}
+
 export async function generateAnimalListing(env, auth, body) {
   requireRole(auth, ['superAdmin'])
-  const isGemini = String(env.AI_API_KEY ?? '').startsWith('AIza')
-  const base = (env.AI_BASE_URL ?? (isGemini ? GEMINI_BASE : 'https://api.openai.com/v1')).replace(/\/$/, '')
-  const model = env.AI_MODEL ?? (isGemini ? 'gemini-2.0-flash' : 'gpt-4o-mini')
+  const { base, model, authHeader } = resolveAiConfig(env)
 
   const input = {
     species: str(body?.species, 'species'),
@@ -75,7 +86,7 @@ export async function generateAnimalListing(env, auth, body) {
   try {
     const post = (withFormat) => fetch(`${base}/chat/completions`, {
       method: 'POST', signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.AI_API_KEY}` },
+      headers: { 'Content-Type': 'application/json', ...authHeader },
       body: JSON.stringify({
         model, temperature: 0.7,
         ...(withFormat ? { response_format: { type: 'json_object' } } : {}),

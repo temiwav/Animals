@@ -163,48 +163,52 @@ describe('testIntegration — ai', () => {
   // get benign empty responses; only /models matters.
   const postgrest = new Response('[]', { status: 200 })
 
-  it('reports ok when the provider accepts the key', async () => {
+  it('probes the exact generation path — same endpoint, Bearer header, model', async () => {
     const { spy, restore } = mockFetch(async (url) =>
-      String(url).endsWith('/models') ? new Response('{}', { status: 200 }) : postgrest.clone())
+      String(url).includes('/chat/completions')
+        ? new Response('{"error":"messages required"}', { status: 400 }) : postgrest.clone())
     try {
       const r = await testIntegration(env, ADMIN, { id: 'ai' })
-      expect(r.ok).toBe(true)
+      expect(r.ok).toBe(true) // 400 = authenticated, body rejected — zero tokens
       expect(r.detail).toContain('gpt-4o-mini')
-      const modelCall = spy.mock.calls.find((c) => String(c[0]).endsWith('/models'))
-      expect(modelCall[1].headers.Authorization).toBe('Bearer sk-test-key')
+      const probe = spy.mock.calls.find((c) => String(c[0]).includes('/chat/completions'))
+      expect(String(probe[0])).toBe('https://api.openai.com/v1/chat/completions')
+      expect(probe[1].method).toBe('POST')
+      expect(probe[1].headers.Authorization).toBe('Bearer sk-test-key')
+      expect(JSON.parse(probe[1].body).model).toBe('gpt-4o-mini')
     } finally { restore() }
   })
 
-  it('Gemini keys probe the native models endpoint with x-goog-api-key', async () => {
+  it('Gemini keys probe the same compat endpoint generation uses', async () => {
     const { spy, restore } = mockFetch(async (url) =>
       String(url).includes('generativelanguage.googleapis.com')
-        ? new Response('{}', { status: 200 }) : postgrest.clone())
+        ? new Response('{"error":"invalid"}', { status: 400 }) : postgrest.clone())
     try {
       const r = await testIntegration({ ...env, AI_API_KEY: 'AIza-xyz' }, ADMIN, { id: 'ai' })
       expect(r.ok).toBe(true)
       expect(r.detail).toContain('gemini-2.0-flash')
-      const probe = spy.mock.calls.find((c) => String(c[0]).includes('v1beta/models/'))
-      expect(probe[1].headers['x-goog-api-key']).toBe('AIza-xyz')
-      expect(probe[1].headers.Authorization).toBeUndefined()
-      expect(String(probe[0])).toContain('gemini-2.0-flash')
+      const probe = spy.mock.calls.find((c) => String(c[0]).includes('generativelanguage'))
+      expect(String(probe[0])).toBe('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions')
+      expect(probe[1].headers.Authorization).toBe('Bearer AIza-xyz')
     } finally { restore() }
   })
 
-  it('Gemini probe 404 → honest "model not found", key not leaked', async () => {
+  it('404 → wrong endpoint base URL, reported honestly', async () => {
     const { restore } = mockFetch(async (url) =>
-      String(url).includes('generativelanguage.googleapis.com')
+      String(url).includes('/chat/completions')
         ? new Response('not found', { status: 404 }) : postgrest.clone())
     try {
-      const r = await testIntegration({ ...env, AI_API_KEY: 'AIza-xyz' }, ADMIN, { id: 'ai' })
+      const r = await testIntegration(env, ADMIN, { id: 'ai' })
       expect(r.ok).toBe(false)
-      expect(r.detail).toContain('gemini-2.0-flash')
-      expect(r.detail).not.toContain('AIza-xyz')
+      expect(r.detail).toContain('AI_BASE_URL')
+      expect(r.detail).not.toContain('sk-test-key')
     } finally { restore() }
   })
 
   it('reports failure without leaking the key on 401', async () => {
     const { restore } = mockFetch(async (url) =>
-      String(url).endsWith('/models') ? new Response('bad key', { status: 401 }) : postgrest.clone())
+      String(url).includes('/chat/completions')
+        ? new Response('bad key', { status: 401 }) : postgrest.clone())
     try {
       const r = await testIntegration(env, ADMIN, { id: 'ai' })
       expect(r.ok).toBe(false)
@@ -218,7 +222,7 @@ describe('testIntegration — ai', () => {
       const r = await testIntegration({ SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k' }, ADMIN, { id: 'ai' })
       expect(r.ok).toBe(false)
       expect(r.detail).toContain('not configured')
-      expect(spy.mock.calls.some((c) => String(c[0]).endsWith('/models'))).toBe(false)
+      expect(spy.mock.calls.some((c) => String(c[0]).includes('/chat/completions'))).toBe(false)
     } finally { restore() }
   })
 })
