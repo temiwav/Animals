@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: pawmart-api
+    runtime: node
+    rootDir: server
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_PROJECT_REF
+        sync: false
+      - key: APP_BASE_URL
+        value: https://www.pawmartpet.shop
+      - key: SECRETS_ENCRYPTION_KEY
+        sync: false
