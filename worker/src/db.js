@@ -16,10 +16,17 @@ async function pg(env, path, init = {}) {
       ...init.headers,
     },
   })
-  const data = res.status === 204 ? null : await res.json().catch(() => null)
+  const raw = res.status === 204 ? null : await res.text().catch(() => null)
+  let data = null
+  try { data = raw && JSON.parse(raw) } catch { /* non-JSON error page */ }
   if (!res.ok) {
-    const msg = data?.message ?? data?.hint ?? `Postgres error ${res.status}`
-    throw new ApiError(502, msg)
+    // Surface the full PostgREST error — code/details/hint explain *why*
+    // (bad column, bad filter, schema cache, auth failure) and contain no secrets.
+    const parts = [data?.code, data?.message, data?.details ?? data?.detail, data?.hint]
+      .filter(Boolean).join(' | ')
+    const err = new ApiError(502, parts || `Postgres error ${res.status}: ${String(raw ?? '').slice(0, 200)}`)
+    err.pgStatus = res.status
+    throw err
   }
   return data
 }

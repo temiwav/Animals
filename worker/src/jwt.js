@@ -54,7 +54,7 @@ export async function verifyIdToken(token, env) {
   let rolesErr = null
   const roles = await dbList(env, 'staff_roles', `user_id=eq.${payload.sub}&select=role`)
     .catch((e) => {
-      rolesErr = e?.message ?? String(e)
+      rolesErr = `${e?.pgStatus ? `HTTP ${e.pgStatus} → ` : ''}${e?.message ?? String(e)}`
       console.error(`staff_roles lookup failed for uid ${payload.sub}:`, rolesErr)
       return []
     })
