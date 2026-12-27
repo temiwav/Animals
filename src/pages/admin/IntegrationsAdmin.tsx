@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, XCircle, Loader2, RefreshCw, AlertTriangle } from 'lucide-react'
 import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail, setIntegrationSecret, type IntegrationStatus } from '@/services/integrations'
-import { isApiConfigured } from '@/services/api'
+import { isApiConfigured, callApi } from '@/services/api'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { Button } from '@/components/ui'
 import { PageTitle, Card, Loading, ErrorBox, Notice, ConfirmDialog } from './shared'
@@ -95,10 +95,31 @@ export default function IntegrationsAdmin() {
   const [notice, setNotice] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [testEmailMsg, setTestEmailMsg] = useState<string | null>(null)
+  const [diag, setDiag] = useState<string | null>(null)
+  const [diagBusy, setDiagBusy] = useState(false)
+  const checkRoles = async () => {
+    setDiagBusy(true); setDiag(null)
+    try {
+      const r = await callApi<Record<string, never>, { uid: string; email: string | null; roles: string[]; rolesLookupError: string | null }>('whoami', {})
+      setDiag(`uid: ${r.uid}\nemail: ${r.email}\nroles: ${r.roles.join(', ') || 'none'}${r.rolesLookupError ? `\nlookup error: ${r.rolesLookupError}` : ''}`)
+    } catch (e) { setDiag(`whoami failed: ${(e as Error).message}`) }
+    finally { setDiagBusy(false) }
+  }
 
   if (!isApiConfigured) return <ErrorBox>Worker API is not configured — set VITE_API_BASE_URL.</ErrorBox>
   if (isLoading) return <Loading />
-  if (error || !data) return <ErrorBox>{(error as Error)?.message ?? 'Failed to load integration status.'}</ErrorBox>
+  if (error || !data) return (
+    <div>
+      <ErrorBox>{(error as Error)?.message ?? 'Failed to load integration status.'}</ErrorBox>
+      <div className="mt-3 flex items-center gap-3">
+        <Button variant="ghost" size="sm" onClick={checkRoles} disabled={diagBusy}>
+          {diagBusy ? 'Checking…' : 'Check backend roles'}
+        </Button>
+        <span className="text-xs text-ink/50">Shows exactly which roles the Worker resolves for your account.</span>
+      </div>
+      {diag && <pre className="mt-3 overflow-x-auto rounded-xl bg-ink/5 p-3 text-xs">{diag}</pre>}
+    </div>
+  )
 
   const sendTest = async () => {
     setTesting('test-email'); setTestEmailMsg(null); setErr(null)
