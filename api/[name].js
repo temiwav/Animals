@@ -1,7 +1,7 @@
 // Vercel serverless endpoint — POST /api/<operation>. Same-origin with the
 // SPA; Supabase JWT in Authorization: Bearer. All privileged logic lives in
 // api/lib handlers; Postgres access is service-role + SECURITY DEFINER RPCs.
-import { dispatch } from './_dispatch.js'
+import { dispatch } from '../server/dispatch.js'
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end()

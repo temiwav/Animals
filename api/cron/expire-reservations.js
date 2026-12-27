@@ -1,7 +1,7 @@
 // Vercel Cron — releases TTL-expired animal reservations.
 // vercel.json schedules this daily (Hobby limit); reserveAnimal also expires
 // lazily so a stale hold never blocks a real purchase.
-import { expireReservations } from '../lib/handlers.js'
+import { expireReservations } from '../server/lib/handlers.js'
 
 export default async function handler(req, res) {
   const secret = process.env.CRON_SECRET
