@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Package, Loader2, ChevronDown, ChevronUp, CreditCard, FileText, ExternalLink } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Package, Loader2, ChevronDown, ChevronUp, CreditCard, FileText, ExternalLink, Truck, Star } from 'lucide-react'
 import { Badge, Button } from '@/components/ui'
 import { useAuth } from '@/contexts/AuthContext'
-import { listMyOrders, getMyOrder, type OrderSummary } from '@/services/orderHistory'
+import { listMyOrders, getMyOrder, getMyDelivery, listMyReviews, submitReview, type OrderSummary } from '@/services/orderHistory'
 import { paymentService } from '@/services/payments'
 import { callApi } from '@/services/api'
 import { formatPrice } from '@/lib/format'
@@ -48,6 +48,16 @@ function OrderCard({ order }: { order: OrderSummary }) {
     queryFn: () => getMyOrder(user!.id, order.id),
     enabled: open,
   })
+  const { data: delivery } = useQuery({
+    queryKey: ['order-delivery', order.id],
+    queryFn: () => getMyDelivery(user!.id, order.id),
+    enabled: open,
+  })
+  const { data: myReviews } = useQuery({
+    queryKey: ['my-reviews', user?.id],
+    queryFn: () => listMyReviews(user!.id),
+    enabled: open && order.status === 'delivered',
+  })
 
   return (
     <li className="rounded-2xl border border-ink/10 bg-white p-5">
@@ -81,9 +91,24 @@ function OrderCard({ order }: { order: OrderSummary }) {
                       <span className="font-medium">{formatPrice(i.finalPriceCents / 100)}</span>
                     </div>
                     {i.animalId && <AnimalDocs animalId={i.animalId} />}
+                    {order.status === 'delivered' && i.animalId && (
+                      <ReviewForm
+                        animalId={i.animalId}
+                        existing={myReviews?.find((r) => r.animalId === i.animalId)}
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
+              {delivery && (
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl bg-beige/40 px-3 py-2 text-xs text-ink/70">
+                  <span className="inline-flex items-center gap-1 font-medium"><Truck className="h-3.5 w-3.5 text-green" />Delivery: {(delivery.status ?? 'pending').replace(/_/g, ' ')}</span>
+                  {delivery.courierCompany && <span>{delivery.courierCompany}</span>}
+                  {delivery.courierName && <span>Courier: {delivery.courierName}</span>}
+                  {delivery.trackingRef && <span>Tracking ref: <code className="rounded bg-white px-1">{delivery.trackingRef}</code></span>}
+                  {delivery.updatedAt && <span className="text-ink/45">updated {new Date(delivery.updatedAt).toLocaleDateString()}</span>}
+                </div>
+              )}
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-ink/55">
                 <span>Payment: {order.paymentMethod === 'pod' ? 'Payment on Delivery' : 'Online (Bachs)'} · {order.paymentStatus ?? 'unpaid'}</span>
                 {order.podCommitmentCents != null && <span>Commitment: {formatPrice(order.podCommitmentCents / 100)}</span>}
@@ -150,6 +175,58 @@ function PayButton({ order }: { order: OrderSummary }) {
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />} {label}
       </Button>
       {err && <p className="mt-2 text-xs text-red-600">{err}</p>}
+    </div>
+  )
+}
+
+/** Post-purchase review — only rendered for delivered orders; the backend RLS
+ *  independently requires a verified purchase (migration 0015). */
+function ReviewForm({ animalId, existing }: { animalId: string; existing?: { rating: number; status: string } }) {
+  const { user } = useAuth()
+  const qc = useQueryClient()
+  const [rating, setRating] = useState(0)
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  if (existing || done) {
+    return (
+      <p className="mt-1 inline-flex items-center gap-1 text-xs text-ink/55">
+        <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+        Review submitted{existing?.status ? ` — ${existing.status === 'pending' ? 'awaiting moderation' : existing.status}` : ''}
+      </p>
+    )
+  }
+  const submit = async () => {
+    if (!rating) { setErr('Pick a star rating first.'); return }
+    setBusy(true); setErr(null)
+    try {
+      await submitReview(user!.id, animalId, rating, text)
+      setDone(true)
+      void qc.invalidateQueries({ queryKey: ['my-reviews'] })
+    } catch { setErr('Could not submit — you may have already reviewed this companion.') }
+    finally { setBusy(false) }
+  }
+  return (
+    <div className="mt-2 rounded-xl border border-ink/10 p-3">
+      <div className="flex items-center gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button key={n} type="button" onClick={() => setRating(n)} aria-label={`${n} star${n > 1 ? 's' : ''}`}>
+            <Star className={`h-4 w-4 ${n <= rating ? 'fill-amber-400 text-amber-400' : 'text-ink/25'}`} />
+          </button>
+        ))}
+        <span className="ml-2 text-xs text-ink/55">Rate your companion</span>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500}
+          placeholder="How was your experience? (optional)"
+          className="w-full rounded-lg border border-ink/15 px-2 py-1 text-xs" />
+        <Button variant="ghost" size="sm" onClick={submit} disabled={busy}>
+          {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Submit'}
+        </Button>
+      </div>
+      {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
     </div>
   )
 }

@@ -1,5 +1,8 @@
 {
-  "rewrites": [{ "source": "/((?!api/|.*\\.[a-zA-Z0-9]{1,8}$).*)", "destination": "/index.html" }],
+  "rewrites": [
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
+    { "source": "/((?!api/|.*\\.[a-zA-Z0-9]{1,8}$).*)", "destination": "/index.html" }
+  ],
   "crons": [{ "path": "/api/cron/expire-reservations", "schedule": "0 6 * * *" }],
   "headers": [
     {

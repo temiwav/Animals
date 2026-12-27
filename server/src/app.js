@@ -50,6 +50,15 @@ export function createApp(env = process.env) {
     res.json({ ok: true, uptime: Math.round(process.uptime()), ts: Date.now() })
   })
 
+  app.get('/sitemap.xml', async (_req, res) => {
+    try {
+      const { sitemapXml } = await import('../lib/sitemap.js')
+      res.type('application/xml').send(await sitemapXml(env))
+    } catch {
+      res.status(500).send('Sitemap unavailable')
+    }
+  })
+
   // --- Bachs webhook: raw body BEFORE any JSON parsing (HMAC over exact bytes)
   app.post('/webhooks/bachs', webhookLimiter, express.raw({ type: '*/*', limit: '256kb' }),
     async (req, res) => {

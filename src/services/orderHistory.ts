@@ -42,3 +42,40 @@ export async function getMyOrder(uid: string, orderId: string): Promise<OrderSum
   const { data: items } = await supabase.from('order_items').select('*').eq('orderId', orderId)
   return { ...mapOrder(o), items: (items ?? []) as OrderItem[] }
 }
+
+export interface DeliveryInfo {
+  id: string
+  orderId: string
+  status: string
+  courierName?: string | null
+  courierCompany?: string | null
+  trackingRef?: string | null
+  notes?: string | null
+  updatedAt?: string
+}
+
+/** Customer-visible delivery record for their own order (RLS: customerId). */
+export async function getMyDelivery(uid: string, orderId: string): Promise<DeliveryInfo | null> {
+  if (!supabase) return null
+  const { data } = await supabase.from('deliveries').select('*')
+    .eq('orderId', orderId).eq('customerId', uid).order('updatedAt', { ascending: false }).limit(1).maybeSingle()
+  return (data ?? null) as DeliveryInfo | null
+}
+
+export interface MyReview { id: string; animalId: string; rating: number; text: string | null; status: string }
+
+/** Reviews the customer has already submitted (own rows, any status). */
+export async function listMyReviews(uid: string): Promise<MyReview[]> {
+  if (!supabase) return []
+  const { data } = await supabase.from('reviews').select('id,"animalId",rating,text,status').eq('customerId', uid)
+  return (data ?? []) as MyReview[]
+}
+
+/** Submit a review — RLS requires a verified purchase of the animal (migration 0015). */
+export async function submitReview(uid: string, animalId: string, rating: number, text: string): Promise<void> {
+  if (!supabase) throw new Error('Not configured')
+  const { error } = await supabase.from('reviews').insert({
+    id: crypto.randomUUID(), animalId, customerId: uid, rating, text: text.trim() || null,
+  })
+  if (error) throw error
+}

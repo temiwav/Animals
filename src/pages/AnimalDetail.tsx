@@ -4,6 +4,7 @@ import { ArrowLeft, Heart, Loader2, MapPin, ShieldCheck, ShieldQuestion, Shoppin
 import { AnimalCard, AnimalImage } from '@/components/AnimalCard'
 import { Badge, Button, SectionHeading } from '@/components/ui'
 import { useAnimal, useAnimals, useBreeds } from '@/hooks/useCatalogue'
+import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { ageLabel, discountPct, formatPrice } from '@/lib/format'
 import { useShop } from '@/store/shop'
 import { cn } from '@/lib/utils'
@@ -15,6 +16,11 @@ export default function AnimalDetail() {
   const { data: allBreeds } = useBreeds()
   const [img, setImg] = useState(0)
   const { addToCart, toggleWishlist, wishlistIds, cartIds } = useShop()
+  useDocumentMeta(animal ? {
+    title: `${animal.name} — ${animal.breedName ?? 'PawMart'} | PawMart`,
+    description: animal.description?.slice(0, 160) || `${animal.breedName ?? ''} ${animal.category} for adoption on PawMart.`,
+    image: animal.images?.[0],
+  } : null)
 
   if (isLoading) {
     return <div className="container-paw flex justify-center py-24 text-ink/55"><Loader2 className="h-6 w-6 animate-spin" /></div>
