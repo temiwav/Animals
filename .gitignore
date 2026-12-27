@@ -22,3 +22,7 @@ ui-debug.log
 serviceAccount*.json
 .wrangler/
 .dev.vars
+
+# Test credentials & Playwright auth state — never commit
+qa/auth-state/
+qa/test-credentials.json

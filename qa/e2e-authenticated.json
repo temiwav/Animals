@@ -1,0 +1,16 @@
+{
+  "base": "https://www.pawmartpet.shop",
+  "at": "2026-12-27T01:45:42.875Z",
+  "results": [
+    {
+      "name": "customer suite",
+      "status": "BLOCKED",
+      "detail": "no qa/test-credentials.json customer entry"
+    },
+    {
+      "name": "superAdmin suite",
+      "status": "BLOCKED",
+      "detail": "no qa/test-credentials.json admin entry"
+    }
+  ]
+}
