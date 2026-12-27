@@ -83,6 +83,12 @@ export async function getIntegrationStatus(env, auth) {
       lastFailed: (await dbList(env, 'email_log', "status=eq.failed&order=createdAt.desc&limit=1", 'kind,error,"createdAt"').catch(() => []))[0] ?? null,
       note: 'Application emails (orders, payments, deliveries) send via Resend. Supabase Auth emails (confirm, reset) use Supabase’s own delivery unless SMTP is reconfigured.',
     },
+    ai: {
+      apiKey: b(env.AI_API_KEY),
+      model: env.AI_MODEL ?? (String(env.AI_API_KEY ?? '').startsWith('AIza') ? 'gemini-2.0-flash' : 'gpt-4o-mini'),
+      provider: String(env.AI_API_KEY ?? '').startsWith('AIza') ? 'gemini' : 'openai-compatible',
+      baseUrl: redactedBase(env.AI_BASE_URL ?? (String(env.AI_API_KEY ?? '').startsWith('AIza') ? 'https://generativelanguage.googleapis.com/v1beta/openai' : 'https://api.openai.com/v1')),
+    },
     secrets: {
       // Whether AES-256-GCM credential storage is available (master key in Vercel env).
       encryption: env.SECRETS_ENCRYPTION_KEY ? 'configured' : 'missing',
@@ -128,6 +134,16 @@ export async function testIntegration(env, auth, body) {
       })
       if (!res.ok) throw new ApiError(502, `Cloudinary responded ${res.status} — check credentials.`)
       result = { ok: true, detail: `Usage API reachable for cloud "${env.CLOUDINARY_CLOUD_NAME}".` }
+    } else if (id === 'ai') {
+      if (!env.AI_API_KEY) throw new ApiError(400, 'AI_API_KEY is not configured — save the credential first.')
+      const isGemini = String(env.AI_API_KEY).startsWith('AIza')
+      const base = (env.AI_BASE_URL ?? (isGemini ? 'https://generativelanguage.googleapis.com/v1beta/openai' : 'https://api.openai.com/v1')).replace(/\/$/, '')
+      // GET /models validates the key without creating any billable completion.
+      const res = await fetch(`${base}/models`, { headers: { Authorization: `Bearer ${env.AI_API_KEY}`, Accept: 'application/json' } })
+      if (res.status === 401 || res.status === 403) throw new ApiError(502, 'AI provider rejected the credential — check the API key.')
+      if (!res.ok) throw new ApiError(502, `AI provider responded ${res.status}.`)
+      const model = env.AI_MODEL ?? (isGemini ? 'gemini-2.0-flash' : 'gpt-4o-mini')
+      result = { ok: true, detail: `Provider authenticated (${redactedBase(base)}). Model in use: ${model}. No completion generated.` }
     } else if (id === 'email' || id === 'resend') {
       if (!env.RESEND_API_KEY) throw new ApiError(400, 'RESEND_API_KEY is not configured — set the Worker secret first.')
       if (!env.RESEND_FROM_EMAIL) throw new ApiError(400, 'RESEND_FROM_EMAIL is not configured.')

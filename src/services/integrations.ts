@@ -14,6 +14,7 @@ export interface IntegrationStatus {
     lastFailedPayment: { reference: string; updatedAt: string } | null
   }
   cloudinary: { cloudName: string | null; apiKey: string; apiSecret: string }
+  ai: { apiKey: string; model: string; provider: string; baseUrl: string | null }
   email: {
     provider: string
     configured: boolean
@@ -30,7 +31,7 @@ export interface IntegrationStatus {
 
 export const getIntegrationStatus = () => callApi<Record<string, never>, IntegrationStatus>('getIntegrationStatus', {})
 
-export const testIntegration = (id: 'supabase' | 'bachs' | 'cloudinary' | 'email') =>
+export const testIntegration = (id: 'supabase' | 'bachs' | 'cloudinary' | 'email' | 'ai') =>
   callApi<{ id: string }, { ok: boolean; detail: string }>('testIntegration', { id })
 
 export const setBachsEnvironment = (environment: 'sandbox' | 'live') =>

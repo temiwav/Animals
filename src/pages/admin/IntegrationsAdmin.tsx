@@ -32,29 +32,31 @@ function SecretField({ name, label, configured, onSaved }: { name: string; label
   const [v, setV] = useState('')
   const [busy, setBusy] = useState(false)
   const [e, setE] = useState<string | null>(null)
+  const isText = label.startsWith('~') // '~' prefix renders a plain text field (non-secret config)
+  const display = isText ? label.slice(1) : label
   const save = async () => {
     if (!v.trim()) return
     setBusy(true); setE(null)
     try {
       await setIntegrationSecret(name, v.trim())
       setV('')
-      onSaved(`${label} saved.`)
+      onSaved(`${display} saved.`)
     } catch (err) { setE((err as Error).message) } finally { setBusy(false) }
   }
   const remove = async () => {
-    if (!confirm(`Remove ${label}? The integration will stop working until a new value is saved.`)) return
+    if (!confirm(`Remove ${display}? The integration will stop working until a new value is saved.`)) return
     setBusy(true); setE(null)
     try {
       await removeIntegrationSecret(name)
-      onSaved(`${label} removed.`)
+      onSaved(`${display} removed.`)
     } catch (err) { setE((err as Error).message) } finally { setBusy(false) }
   }
   return (
     <div className="flex items-center justify-between gap-2 border-b border-ink/5 py-2 text-sm last:border-0">
-      <span className="text-ink/60">{label}</span>
+      <span className="text-ink/60">{display}</span>
       <span className="flex items-center gap-2">
         <input
-          type="password" autoComplete="off" placeholder={configured ? '•••••• saved' : '••••••'} value={v}
+          type={isText ? 'text' : 'password'} autoComplete="off" placeholder={configured ? (isText ? 'saved — type to replace' : '•••••• saved') : '••••••'} value={v}
           onChange={(ev) => setV(ev.target.value)}
           className="w-40 rounded-lg border border-ink/15 px-2 py-1 text-xs"
         />
@@ -138,7 +140,7 @@ export default function IntegrationsAdmin() {
     catch (e) { setErr((e as Error).message) } finally { setTesting(null) }
   }
 
-  const runTest = async (id: 'supabase' | 'bachs' | 'cloudinary' | 'email') => {
+  const runTest = async (id: 'supabase' | 'bachs' | 'cloudinary' | 'email' | 'ai') => {
     setTesting(id); setErr(null)
     try { await testIntegration(id); await qc.invalidateQueries({ queryKey: ['integrations'] }) }
     catch (e) { setErr((e as Error).message) } finally { setTesting(null) }
@@ -203,6 +205,21 @@ export default function IntegrationsAdmin() {
           <SecretField configured={data.cloudinary.apiKey === 'configured'} name="CLOUDINARY_API_KEY" label="API key — update" onSaved={(m) => { setNotice(m); void refetch() }} />
           <SecretField configured={data.cloudinary.apiSecret === 'configured'} name="CLOUDINARY_API_SECRET" label="API secret — update" onSaved={(m) => { setNotice(m); void refetch() }} />
           <p className="mt-3 text-xs text-ink/50">Public animal images use worker-signed uploads; veterinary documents use authenticated (private) delivery with expiring signed URLs.</p>
+        </IntegrationCard>
+
+        <IntegrationCard title="AI Assistant" onTest={() => runTest('ai')} testing={testing === 'ai'} check={data.lastChecks?.ai}>
+          <Row label="Provider" value={data.ai.provider === 'gemini' ? 'Google Gemini (auto-detected)' : 'OpenAI / OpenAI-compatible'} ok={data.ai.apiKey === 'configured'} />
+          <Row label="API key" value={data.ai.apiKey} ok={data.ai.apiKey === 'configured'} />
+          <Row label="Model" value={data.ai.model} ok={null} />
+          <Row label="Endpoint" value={data.ai.baseUrl ?? '—'} ok={Boolean(data.ai.baseUrl)} />
+          <SecretField configured={data.ai.apiKey === 'configured'} name="AI_API_KEY" label="API key — save / replace" onSaved={(m) => { setNotice(m); void refetch() }} />
+          <SecretField configured name="AI_MODEL" label="~Model (e.g. gpt-4o-mini)" onSaved={(m) => { setNotice(m); void refetch() }} />
+          <SecretField configured={Boolean(data.ai.baseUrl)} name="AI_BASE_URL" label="~Custom endpoint URL (optional)" onSaved={(m) => { setNotice(m); void refetch() }} />
+          <p className="mt-3 text-xs text-ink/50">
+            Any OpenAI-compatible chat-completions API works. Leave the endpoint blank for OpenAI;
+            Google AI Studio keys (starting <code className="rounded bg-beige px-1">AIza</code>) auto-route to Gemini.
+            Generated drafts always require administrator review — nothing publishes automatically.
+          </p>
         </IntegrationCard>
 
         <IntegrationCard title="Serverless API" check={undefined}>
