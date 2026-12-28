@@ -11,7 +11,7 @@ import type { Animal, Breed } from '@/types'
  * remains usable. `isDemo` tells the UI which source is active.
  */
 
-function applyFilters(list: Animal[], f: AnimalFilters): Animal[] {
+export function applyFilters(list: Animal[], f: AnimalFilters): Animal[] {
   return list.filter((a) =>
     (!f.category || a.category === f.category) &&
     (!f.breed || a.breedSlug === f.breed) &&
