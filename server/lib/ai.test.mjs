@@ -105,7 +105,7 @@ describe('generateAnimalListing — provider call (mocked)', () => {
 
   it('Gemini 404 → model-unavailable message naming the model', async () => {
     const { restore } = mockFetch(async (url) =>
-      String(url).includes(':generateContent')
+      (String(url).includes(':generateContent') || String(url).endsWith('/interactions'))
         ? new Response('{"error":{"message":"not found"}}', { status: 404 })
         : new Response('[]', { status: 200 }))
     try {
@@ -396,5 +396,76 @@ describe('resolveAiConfig — provider detection', () => {
     const cfg = resolveAiConfig({ AI_API_KEY: 'AIza-dashboard', AI_MODEL: 'gemini-4-hydrogen' })
     expect(cfg.kind).toBe('gemini')
     expect(cfg.model).toBe('gemini-4-hydrogen')
+  })
+})
+
+describe('Gemini Interactions API fallback (e.g. gemini-4-hydrogen)', () => {
+  const env = {
+    SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k',
+    AI_API_KEY: 'AIza-xyz', AI_MODEL: 'gemini-4-hydrogen',
+  }
+  const postgrest = new Response('[]', { status: 200 })
+  const completion = JSON.stringify({ title: 'Rex', description: 'A friend.', seoTitle: 'Rex', seoDescription: 'Meet Rex' })
+
+  it('generateContent 404 → retries POST /v1beta/interactions with x-goog-api-key, parses steps schema', async () => {
+    const { spy, restore } = mockFetch(async (url) => {
+      const u = String(url)
+      if (u.includes(':generateContent')) return new Response('model not on generateContent', { status: 404 })
+      if (u.endsWith('/interactions')) {
+        return new Response(JSON.stringify({
+          status: 'completed',
+          steps: [{ type: 'model_output', content: [{ type: 'text', text: completion }] }],
+        }), { status: 200 })
+      }
+      return postgrest.clone()
+    })
+    try {
+      const r = await generateAnimalListing(env, { ...ADMIN, uid: 'u-ia-1' }, LISTING_BODY)
+      const gen = spy.mock.calls.find((c) => String(c[0]).includes(':generateContent'))
+      const ia = spy.mock.calls.find((c) => String(c[0]).endsWith('/interactions'))
+      expect(gen).toBeTruthy()                        // tried generateContent first
+      expect(ia).toBeTruthy()                         // fell back to interactions
+      expect(ia[1].headers['x-goog-api-key']).toBe('AIza-xyz')
+      expect(ia[1].headers.Authorization).toBeUndefined()
+      const body = JSON.parse(ia[1].body)
+      expect(body.model).toBe('gemini-4-hydrogen')
+      expect(body.input).toContain('Rex')
+      expect(body.system_instruction).toContain('PawMart')
+      expect(body.response_format.mime_type).toBe('application/json')
+      expect(r.draft.title).toBe('Rex')
+      expect(r.draft.model).toBe('gemini-4-hydrogen')
+    } finally { restore() }
+  })
+
+  it('does not fall back on non-404 errors', async () => {
+    const { spy, restore } = mockFetch(async (url) => {
+      if (String(url).includes(':generateContent')) return new Response('quota', { status: 429 })
+      return postgrest.clone()
+    })
+    try {
+      await expect(generateAnimalListing(env, { ...ADMIN, uid: 'u-ia-2' }, LISTING_BODY))
+        .rejects.toMatchObject({ status: 503 })
+      expect(spy.mock.calls.some((c) => String(c[0]).endsWith('/interactions'))).toBe(false)
+    } finally { restore() }
+  })
+
+  it('model discovery includes Interactions-only models', async () => {
+    const { listProviderModels, resolveAiConfig } = await import('./ai.js')
+    const { spy, restore } = mockFetch(async (url) =>
+      String(url).includes('/models?')
+        ? new Response(JSON.stringify({ models: [
+            { name: 'models/gemini-4-hydrogen', supportedInteractionsMethods: ['createInteraction'] },
+            { name: 'models/gemini-2.0-flash', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/imagen-4', supportedGenerationMethods: ['predict'] },
+          ] }), { status: 200 })
+        : postgrest.clone())
+    try {
+      const models = await listProviderModels(env, resolveAiConfig(env))
+      expect(spy.mock.calls.some((c) => String(c[0]).includes('/models?'))).toBe(true)
+      expect(models).toContain('gemini-4-hydrogen')
+      expect(models).toContain('gemini-2.0-flash')
+      expect(models).not.toContain('imagen-4')
+      expect(models.every((m) => !m.startsWith('gpt-'))).toBe(true)
+    } finally { restore() }
   })
 })

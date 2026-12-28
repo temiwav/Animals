@@ -85,7 +85,7 @@ export async function providerError(res, model, cfg) {
 /** Call the configured provider; returns the generated text. Throws ApiError. */
 export async function callAi(env, cfg, { system, user, signal }) {
   if (cfg.kind === 'gemini') {
-    const res = await fetch(`${cfg.base}/models/${encodeURIComponent(cfg.model)}:generateContent`, {
+    let res = await fetch(`${cfg.base}/models/${encodeURIComponent(cfg.model)}:generateContent`, {
       method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', ...cfg.authHeader },
       body: JSON.stringify({
@@ -93,6 +93,26 @@ export async function callAi(env, cfg, { system, user, signal }) {
         generationConfig: { temperature: 0.7, responseMimeType: 'application/json' },
       }),
     })
+    if (res.status === 404) {
+      // Some models (e.g. gemini-4-hydrogen during staged rollout) are exposed
+      // via the Interactions API before the model lands on the generateContent
+      // surface for a given key — retry there before declaring it unavailable.
+      res = await fetch(`${cfg.base}/interactions`, {
+        method: 'POST', signal,
+        headers: { 'Content-Type': 'application/json', ...cfg.authHeader },
+        body: JSON.stringify({
+          model: cfg.model,
+          system_instruction: system,
+          input: user,
+          response_format: { type: 'text', mime_type: 'application/json' },
+        }),
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const text = interactionText(data)
+        if (text) return text
+      }
+    }
     if (!res.ok) throw await providerError(res, cfg.model, cfg)
     const data = await res.json()
     return (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('')
@@ -116,8 +136,19 @@ export async function callAi(env, cfg, { system, user, signal }) {
   return data.choices?.[0]?.message?.content ?? ''
 }
 
+/** Extract generated text from an Interactions API response (steps schema). */
+function interactionText(data) {
+  for (const step of [...(data.steps ?? [])].reverse()) {
+    if (step?.type !== 'model_output') continue
+    const parts = (step.content ?? []).map((c) => c?.text ?? '').filter(Boolean)
+    if (parts.length) return parts.join('')
+  }
+  return ''
+}
+
 /** List content-generation models actually available to the configured key.
- *  Gemini → GET /v1beta/models (native, same x-goog-api-key auth);
+ *  Gemini → GET /v1beta/models (native, same x-goog-api-key auth), filtered to
+ *  generateContent OR Interactions-capable models;
  *  OpenAI-compatible → GET /models. Returns plain model ids. */
 export async function listProviderModels(env, cfg) {
   const res = await fetch(
@@ -127,7 +158,8 @@ export async function listProviderModels(env, cfg) {
   const data = await res.json()
   if (cfg.kind === 'gemini') {
     return (data.models ?? [])
-      .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
+      .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent')
+        || (m.supportedInteractionsMethods ?? []).length > 0)
       .map((m) => String(m.name ?? '').replace(/^models\//, ''))
       .filter(Boolean).sort()
   }
