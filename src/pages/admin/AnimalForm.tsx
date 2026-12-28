@@ -37,8 +37,10 @@ const fromDoc = (d: Record<string, unknown>): Form => ({
   weightKg: d.weightKg != null ? String(d.weightKg) : '',
   sizeClass: String(d.size ?? d.sizeClass ?? 'medium'),
   characteristics: String(d.characteristics ?? ''),
-  price: d.priceCents != null ? String(Number(d.priceCents) / 100) : '',
-  discountPrice: (d.originalPriceCents ?? d.discountCents) != null ? String(Number(d.originalPriceCents ?? d.discountCents) / 100) : '',
+  // originalPriceCents holds the was-price when discounted; the Price field
+  // always shows the undiscounted base so the Discount field keeps its meaning.
+  price: (d.originalPriceCents ?? d.priceCents) != null ? String(Number(d.originalPriceCents ?? d.priceCents) / 100) : '',
+  discountPrice: d.originalPriceCents ? String(Number(d.priceCents) / 100) : '',
   status: String(d.status ?? 'available'),
   published: d.published === true, featured: d.featured === true,
   description: String(d.description ?? ''), temperament: String(d.temperament ?? ''),
@@ -95,17 +97,19 @@ export default function AnimalForm() {
       const data: Record<string, unknown> = {
         name: form.name.trim(), categorySlug: form.animalType === 'cat' ? 'cats' : 'dogs',
         categoryId: form.animalType === 'cat' ? 'cats' : 'dogs',
-        breedId: form.breedId, breedName: breedDoc?.name ?? null,
+        breedId: form.breedId, breedSlug: breedDoc?.slug ?? null, breedName: breedDoc?.name ?? null,
         animalCode: form.animalCode.trim().toUpperCase(),
         gender: form.gender, colour: form.colour.trim() || null, size: form.sizeClass,
         characteristics: form.characteristics.trim() || null,
-        priceCents: Math.round(Number(form.price) * 100), currency: 'USD',
-        discountCents: form.discountPrice ? Math.round(Number(form.discountPrice) * 100) : null,
+        // Schema: priceCents = selling price, originalPriceCents = crossed-out
+        // was-price (Offers page shows rows where original > price).
+        priceCents: Math.round(Number(form.discountPrice || form.price) * 100), currency: 'USD',
+        originalPriceCents: form.discountPrice ? Math.round(Number(form.price) * 100) : null,
         status: form.status, published: form.published, featured: form.featured,
         description: form.description.trim(), temperament: form.temperament.trim() || null,
         careRequirements: form.careRequirements.trim() || null, specialNeeds: form.specialNeeds.trim() || null,
         source: form.source.trim() || null, acquisitionDate: form.acquisitionDate || null,
-        adminNotes: form.adminNotes.trim() || null,
+        internalNotes: form.adminNotes.trim() || null,
         vaccinated: form.vaccinated, dewormed: form.dewormed,
         healthExamined: form.healthExamined, microchipped: form.microchipped,
         medicalVerificationStatus: 'pending', // staff must verify — never auto-verified
@@ -237,12 +241,19 @@ export default function AnimalForm() {
             <Field label="Price (USD)" error={errors.price}><Input type="number" step="0.01" min="0" value={form.price} onChange={set('price')} /></Field>
             <Field label="Discount price (USD)" error={errors.discountPrice}><Input type="number" step="0.01" min="0" value={form.discountPrice} onChange={set('discountPrice')} /></Field>
             <Field label="Availability"><Select value={form.status} onChange={set('status')}>
-              {['available', 'reserved', 'sold', 'unavailable'].map((s) => <option key={s} value={s}>{s}</option>)}</Select></Field>
+              {['draft', 'available', 'reserved', 'sold', 'unavailable', 'archived'].map((s) => <option key={s} value={s}>{s}</option>)}</Select></Field>
           </div>
-          <div className="mt-4 flex gap-6 text-sm">
-            <label className="flex items-center gap-2"><input type="checkbox" checked={form.published} onChange={set('published')} /> Published</label>
+          <div className="mt-4 flex flex-wrap items-center gap-6 text-sm">
+            <label className="flex items-center gap-2 font-medium">
+              <input type="checkbox" checked={form.published} onChange={set('published')} /> Published — visible on the storefront
+            </label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={form.featured} onChange={set('featured')} /> Featured</label>
           </div>
+          {!form.published && (
+            <p className="mt-2 rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800">
+              This listing is unpublished — customers will not see it on /dogs, /cats or its detail page until Published is ticked and saved.
+            </p>
+          )}
         </Card>
 
         <Card>

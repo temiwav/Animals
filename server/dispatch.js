@@ -8,7 +8,7 @@ import {
 import { initializePayment, verifyPayment, getPaymentStatus, refundPayment } from './lib/payments.js'
 import { adminUpdateOrderStatus, adminSaveDelivery } from './lib/admin.js'
 import { getImageUploadSignature, getMedicalUploadSignature, generateMedicalDocumentAccess, registerMedicalDocument, listSharedMedicalDocuments } from './lib/media.js'
-import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail } from './lib/integrations.js'
+import { getIntegrationStatus, testIntegration, listAiModels, setBachsEnvironment, sendTestEmail } from './lib/integrations.js'
 import { generateAnimalListing } from './lib/ai.js'
 import { setIntegrationSecret, removeIntegrationSecret, withSecrets } from './lib/secrets.js'
 
@@ -19,7 +19,7 @@ const ROUTES = {
   adminUpdateOrderStatus, adminSaveDelivery,
   getImageUploadSignature, getMedicalUploadSignature, generateMedicalDocumentAccess,
   registerMedicalDocument, listSharedMedicalDocuments,
-  getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail,
+  getIntegrationStatus, testIntegration, listAiModels, setBachsEnvironment, sendTestEmail,
   setIntegrationSecret, removeIntegrationSecret, generateAnimalListing,
   whoami: (_env, auth) => ({
     uid: auth.uid, email: auth.email,

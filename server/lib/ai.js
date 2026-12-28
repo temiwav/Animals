@@ -61,7 +61,7 @@ const scrub = (s) => String(s ?? '').replace(/AIza[\w-]{10,}/g, 'AIza…')
   .replace(/sk-[\w-]{10,}/g, 'sk-…').replace(/Bearer\s+\S+/gi, 'Bearer …').slice(0, 300)
 
 /** Map a provider HTTP failure to a precise, credential-free error. */
-async function providerError(res, model, cfg) {
+export async function providerError(res, model, cfg) {
   const body = await res.text().catch(() => '')
   let hint = ''
   try { hint = JSON.parse(body)?.error?.message ?? JSON.parse(body)?.error?.status ?? '' } catch {}
@@ -73,7 +73,7 @@ async function providerError(res, model, cfg) {
   if (s === 400) return new ApiError(502, 'The AI provider rejected the request format — report this to the developer.')
   if (s === 401) return new ApiError(502, `Invalid ${cfg.isGemini ? 'Gemini' : 'AI'} credentials — re-save the API key in Integrations.`)
   if (s === 403) return new ApiError(502, 'AI provider denied access — enable the Generative Language API for this key and check key restrictions in Google AI Studio.')
-  if (s === 404) return new ApiError(502, `AI model "${model}" is not available to this key — set AI_MODEL to a supported model (e.g. gemini-2.0-flash or gemini-1.5-flash).`)
+  if (s === 404) return new ApiError(502, `AI model "${model}" is not available to this key — use "Load available models" in Integrations → AI Assistant to pick a supported one.`)
   if (s === 429) return new ApiError(503, 'AI quota/rate limit reached — wait a minute or check the provider plan. The form works fine without AI.')
   if (s >= 500) return new ApiError(502, 'AI provider is temporarily unavailable — try again shortly.')
   return new ApiError(502, `AI provider error ${s}.`)
@@ -111,6 +111,24 @@ export async function callAi(env, cfg, { system, user, signal }) {
   if (!res.ok) throw await providerError(res, cfg.model, cfg)
   const data = await res.json()
   return data.choices?.[0]?.message?.content ?? ''
+}
+
+/** List content-generation models actually available to the configured key.
+ *  Gemini → GET /v1beta/models (native, same x-goog-api-key auth);
+ *  OpenAI-compatible → GET /models. Returns plain model ids. */
+export async function listProviderModels(env, cfg) {
+  const res = await fetch(
+    cfg.kind === 'gemini' ? `${cfg.base}/models?pageSize=1000` : `${cfg.base}/models`,
+    { headers: { Accept: 'application/json', ...cfg.authHeader } })
+  if (!res.ok) throw await providerError(res, cfg.model, cfg)
+  const data = await res.json()
+  if (cfg.kind === 'gemini') {
+    return (data.models ?? [])
+      .filter((m) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
+      .map((m) => String(m.name ?? '').replace(/^models\//, ''))
+      .filter(Boolean).sort()
+  }
+  return (data.data ?? []).map((m) => m.id).filter(Boolean).sort()
 }
 
 export async function generateAnimalListing(env, auth, body) {

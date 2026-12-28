@@ -9,7 +9,6 @@ import { Badge as Pill, Button, Field, Input } from '@/components/ui'
 import { useShop } from '@/store/shop'
 import { useAuth } from '@/contexts/AuthContext'
 import { formatPrice } from '@/lib/format'
-import { animals } from '@/data/animals'
 import { AnimalImage } from '@/components/AnimalCard'
 import { logout, sendResetEmail, friendlyAuthError } from '@/services/auth'
 import { updateUserProfile, listAddresses, addAddress, deleteAddress, type Address } from '@/services/users'
@@ -90,17 +89,12 @@ export default function Account() {
             <div>
               <h2 className="font-display text-xl font-semibold">Medical reports</h2>
               <p className="mt-4 text-sm text-ink/55">
-                Verified medical documents unlock here for animals you have purchased. Access is mediated by a
-                Cloud Function — documents are never public.
+                Verified medical documents unlock for animals you have purchased. Access is mediated server-side —
+                documents are never public.
               </p>
-              <ul className="mt-4 space-y-3">
-                {animals.filter(a => a.vetVerified).slice(0, 3).map((a) => (
-                  <li key={a.id} className="flex items-center justify-between rounded-xl border border-ink/10 p-3 text-sm">
-                    <span>{a.name} — {a.id}</span>
-                    <Pill tone="outline">Unlocks after purchase</Pill>
-                  </li>
-                ))}
-              </ul>
+              <p className="mt-4 rounded-xl border border-ink/10 bg-beige/40 p-4 text-sm text-ink/60">
+                Open a delivered order to view its medical reports. <Link to="/orders" className="text-green underline">Go to orders</Link>
+              </p>
             </div>
           )}
           {tab === 'security' && <SecurityTab />}

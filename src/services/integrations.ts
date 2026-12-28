@@ -31,6 +31,9 @@ export interface IntegrationStatus {
 
 export const getIntegrationStatus = () => callApi<Record<string, never>, IntegrationStatus>('getIntegrationStatus', {})
 
+export const listAiModels = () =>
+  callApi<Record<string, never>, { models: string[]; provider: string; current: string }>('listAiModels', {})
+
 export const testIntegration = (id: 'supabase' | 'bachs' | 'cloudinary' | 'email' | 'ai') =>
   callApi<{ id: string }, { ok: boolean; detail: string }>('testIntegration', { id })
 

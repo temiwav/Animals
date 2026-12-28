@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { CheckCircle2, XCircle, Loader2, RefreshCw, AlertTriangle } from 'lucide-react'
-import { getIntegrationStatus, testIntegration, setBachsEnvironment, sendTestEmail, setIntegrationSecret, removeIntegrationSecret, type IntegrationStatus } from '@/services/integrations'
+import { getIntegrationStatus, testIntegration, listAiModels, setBachsEnvironment, sendTestEmail, setIntegrationSecret, removeIntegrationSecret, type IntegrationStatus } from '@/services/integrations'
 import { isApiConfigured, callApi } from '@/services/api'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { Button } from '@/components/ui'
@@ -68,6 +68,53 @@ function SecretField({ name, label, configured, onSaved }: { name: string; label
         )}
       </span>
       {e && <p className="text-xs text-red-600">{e}</p>}
+    </div>
+  )
+}
+
+// Fetches the models the configured key can actually call and lets the admin
+// save one as AI_MODEL — prevents unsupported-model failures like a model the
+// provider hasn't rolled out to this key yet.
+function ModelPicker({ current, onSaved }: { current: string; onSaved: (msg: string) => void }) {
+  const [models, setModels] = useState<string[] | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [e, setE] = useState<string | null>(null)
+  const load = async () => {
+    setBusy(true); setE(null)
+    try {
+      const r = await listAiModels()
+      setModels(r.models)
+      if (r.models.length === 0) setE('The provider returned no generation models for this key.')
+    } catch (err) { setE((err as Error).message) } finally { setBusy(false) }
+  }
+  const pick = async (m: string) => {
+    if (!m) return
+    setBusy(true); setE(null)
+    try {
+      await setIntegrationSecret('AI_MODEL', m)
+      onSaved(`Model saved: ${m}`)
+    } catch (err) { setE((err as Error).message) } finally { setBusy(false) }
+  }
+  return (
+    <div className="flex items-center justify-between gap-2 border-b border-ink/5 py-2 text-sm last:border-0">
+      <span className="text-ink/60">Available models</span>
+      <span className="flex items-center gap-2">
+        {models ? (
+          <select value="" onChange={(ev) => void pick(ev.target.value)} disabled={busy}
+            className="w-48 rounded-lg border border-ink/15 px-2 py-1 text-xs">
+            <option value="">Select to save…</option>
+            {models.map((m) => <option key={m} value={m}>{m}{m === current ? ' (current)' : ''}</option>)}
+          </select>
+        ) : (
+          <Button variant="ghost" size="sm" onClick={load} disabled={busy}>
+            {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Load available models'}
+          </Button>
+        )}
+      </span>
+      {e && <p className="text-xs text-red-600">{e}</p>}
+      {models && current && !models.includes(current) && (
+        <p className="text-xs text-amber-700">Saved model "{current}" is not in this key's list — pick one above.</p>
+      )}
     </div>
   )
 }
@@ -214,6 +261,7 @@ export default function IntegrationsAdmin() {
           <Row label="Endpoint" value={data.ai.baseUrl ?? '—'} ok={Boolean(data.ai.baseUrl)} />
           <SecretField configured={data.ai.apiKey === 'configured'} name="AI_API_KEY" label="API key — save / replace" onSaved={(m) => { setNotice(m); void refetch() }} />
           <SecretField configured name="AI_MODEL" label="~Model (e.g. gpt-4o-mini)" onSaved={(m) => { setNotice(m); void refetch() }} />
+          <ModelPicker current={data.ai.model ?? ''} onSaved={(m) => { setNotice(m); void refetch() }} />
           <SecretField configured={Boolean(data.ai.baseUrl)} name="AI_BASE_URL" label="~Custom endpoint URL (optional)" onSaved={(m) => { setNotice(m); void refetch() }} />
           <p className="mt-3 text-xs text-ink/50">
             Any OpenAI-compatible chat-completions API works. Leave the endpoint blank for OpenAI;

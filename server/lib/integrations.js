@@ -6,7 +6,7 @@ import { dbGet, dbList, dbRpc, dbInsert, now } from './db.js'
 import { audit, requireRole } from './handlers.js'
 import { str } from './validate.js'
 import { emailConfigured, senderHint, queueEmail } from './email.js'
-import { resolveAiConfig } from './ai.js'
+import { resolveAiConfig, listProviderModels } from './ai.js'
 
 const b = (v) => (v ? 'configured' : 'missing')
 
@@ -190,6 +190,22 @@ export async function testIntegration(env, auth, body) {
   await recordCheck(env, id, result)
   await audit(env, auth.uid, 'integration.test', 'business_settings', id, { ok: result.ok })
   return result
+}
+
+/** Models actually available to the configured AI key — drives the model
+ *  picker so the admin can't save an unsupported identifier. */
+export async function listAiModels(env, auth) {
+  requireRole(auth, ['superAdmin'])
+  const cfg = resolveAiConfig(env)
+  if (!cfg.key) {
+    const [row] = await dbList(env, 'app_secrets', 'name=eq.AI_API_KEY&limit=1', 'name').catch(() => [])
+    throw new ApiError(400, row
+      ? 'An AI key is saved but could not be decrypted — SECRETS_ENCRYPTION_KEY is likely missing in Vercel env.'
+      : 'AI_API_KEY is not configured — save the credential first.')
+  }
+  const models = await listProviderModels(env, cfg)
+  await audit(env, auth.uid, 'integration.list_models', 'business_settings', 'ai', { count: models.length })
+  return { models, provider: cfg.kind, current: cfg.model }
 }
 
 // ------------------------------------------------------------- test email

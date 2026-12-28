@@ -295,3 +295,78 @@ describe('AI secrets whitelist', () => {
     }
   })
 })
+
+describe('listAiModels — live model availability for the picker', () => {
+  const env = {
+    SUPABASE_URL: 'https://x.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'k',
+    AI_API_KEY: 'AIza-xyz',
+  }
+  const postgrest = new Response('[]', { status: 200 })
+
+  it('denies non-superAdmin callers', async () => {
+    const { listAiModels } = await import('./integrations.js')
+    for (const [, auth] of NONADMIN) {
+      await expect(listAiModels(env, auth)).rejects.toMatchObject({ status: 403 })
+    }
+  })
+
+  it('Gemini: hits native /v1beta/models with x-goog-api-key, filters to generateContent models', async () => {
+    const { listAiModels } = await import('./integrations.js')
+    const { spy, restore } = mockFetch(async (url) =>
+      String(url).includes('generativelanguage.googleapis.com')
+        ? new Response(JSON.stringify({ models: [
+            { name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/gemini-2.0-flash', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/imagen-4', supportedGenerationMethods: ['predict'] }, // image model — excluded
+          ] }), { status: 200 })
+        : postgrest.clone())
+    try {
+      const r = await listAiModels(env, ADMIN)
+      const call = spy.mock.calls.find((c) => String(c[0]).includes('generativelanguage'))
+      expect(String(call[0])).toContain('/v1beta/models?')
+      expect(call[1].headers['x-goog-api-key']).toBe('AIza-xyz')
+      expect(r.models).toContain('gemini-4-hydrogen')
+      expect(r.models).toContain('gemini-2.0-flash')
+      expect(r.models).not.toContain('imagen-4')
+      expect(r.models).not.toContain('models/gemini-4-hydrogen') // prefix stripped
+      expect(r.provider).toBe('gemini')
+      expect(r.current).toBe('gemini-2.0-flash')
+    } finally { restore() }
+  })
+
+  it('OpenAI: hits /models with Bearer and returns ids', async () => {
+    const { listAiModels } = await import('./integrations.js')
+    const { spy, restore } = mockFetch(async (url) =>
+      String(url).endsWith('/models')
+        ? new Response(JSON.stringify({ data: [{ id: 'gpt-4o-mini' }, { id: 'gpt-4o' }] }), { status: 200 })
+        : postgrest.clone())
+    try {
+      const r = await listAiModels({ ...env, AI_API_KEY: 'sk-x' }, ADMIN)
+      const call = spy.mock.calls.find((c) => String(c[0]).endsWith('/models'))
+      expect(call[1].headers.Authorization).toBe('Bearer sk-x')
+      expect(r.models).toEqual(['gpt-4o', 'gpt-4o-mini'])
+      expect(r.provider).toBe('openai')
+    } finally { restore() }
+  })
+
+  it('reports provider failure without leaking the key', async () => {
+    const { listAiModels } = await import('./integrations.js')
+    const { restore } = mockFetch(async (url) =>
+      String(url).includes('generativelanguage')
+        ? new Response('{"error":{"message":"API_KEY_INVALID AIza-xyz leaked"}}', { status: 400 })
+        : postgrest.clone())
+    try {
+      await expect(listAiModels(env, ADMIN)).rejects.toMatchObject({ status: 502 })
+    } finally { restore() }
+  })
+
+  it('honest 400 when no key is configured', async () => {
+    const { listAiModels } = await import('./integrations.js')
+    const { spy, restore } = mockFetch(async () => postgrest.clone())
+    try {
+      await expect(listAiModels({ SUPABASE_URL: 'https://x', SUPABASE_SERVICE_ROLE_KEY: 'k' }, ADMIN))
+        .rejects.toMatchObject({ status: 400 })
+      expect(spy.mock.calls.some((c) => String(c[0]).includes('/models'))).toBe(false)
+    } finally { restore() }
+  })
+})
