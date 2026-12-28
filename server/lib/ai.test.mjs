@@ -370,3 +370,31 @@ describe('listAiModels — live model availability for the picker', () => {
     } finally { restore() }
   })
 })
+
+describe('resolveAiConfig — provider detection', () => {
+  it('AIza key is always Gemini native — even when AI_BASE_URL is set', async () => {
+    const { resolveAiConfig } = await import('./ai.js')
+    const cfg = resolveAiConfig({ AI_API_KEY: 'AIza-key', AI_BASE_URL: 'https://api.openai.com/v1' })
+    expect(cfg.kind).toBe('gemini')
+    expect(cfg.base).toBe('https://generativelanguage.googleapis.com/v1beta')
+    expect(cfg.authHeader['x-goog-api-key']).toBe('AIza-key')
+    expect(cfg.authHeader.Authorization).toBeUndefined()
+  })
+
+  it('non-AIza key honours AI_BASE_URL as OpenAI-compatible', async () => {
+    const { resolveAiConfig } = await import('./ai.js')
+    const cfg = resolveAiConfig({ AI_API_KEY: 'sk-x', AI_BASE_URL: 'https://proxy.example/v1/' })
+    expect(cfg.kind).toBe('openai')
+    expect(cfg.base).toBe('https://proxy.example/v1')
+    expect(cfg.authHeader.Authorization).toBe('Bearer sk-x')
+  })
+
+  it('key + model originate from whichever source won (env or dashboard)', async () => {
+    const { resolveAiConfig } = await import('./ai.js')
+    // Simulates merged env where the dashboard Gemini key won: provider must
+    // be Gemini — never OpenAI — regardless of where the value came from.
+    const cfg = resolveAiConfig({ AI_API_KEY: 'AIza-dashboard', AI_MODEL: 'gemini-4-hydrogen' })
+    expect(cfg.kind).toBe('gemini')
+    expect(cfg.model).toBe('gemini-4-hydrogen')
+  })
+})

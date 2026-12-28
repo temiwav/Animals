@@ -77,6 +77,7 @@ function SecretField({ name, label, configured, onSaved }: { name: string; label
 // provider hasn't rolled out to this key yet.
 function ModelPicker({ current, onSaved }: { current: string; onSaved: (msg: string) => void }) {
   const [models, setModels] = useState<string[] | null>(null)
+  const [provider, setProvider] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [e, setE] = useState<string | null>(null)
   const load = async () => {
@@ -84,8 +85,9 @@ function ModelPicker({ current, onSaved }: { current: string; onSaved: (msg: str
     try {
       const r = await listAiModels()
       setModels(r.models)
+      setProvider(r.provider)
       if (r.models.length === 0) setE('The provider returned no generation models for this key.')
-    } catch (err) { setE((err as Error).message) } finally { setBusy(false) }
+    } catch (err) { setModels(null); setProvider(null); setE((err as Error).message) } finally { setBusy(false) }
   }
   const pick = async (m: string) => {
     if (!m) return
@@ -100,17 +102,24 @@ function ModelPicker({ current, onSaved }: { current: string; onSaved: (msg: str
       <span className="text-ink/60">Available models</span>
       <span className="flex items-center gap-2">
         {models ? (
-          <select value="" onChange={(ev) => void pick(ev.target.value)} disabled={busy}
-            className="w-48 rounded-lg border border-ink/15 px-2 py-1 text-xs">
-            <option value="">Select to save…</option>
-            {models.map((m) => <option key={m} value={m}>{m}{m === current ? ' (current)' : ''}</option>)}
-          </select>
+          <>
+            <select value="" onChange={(ev) => void pick(ev.target.value)} disabled={busy}
+              title={provider ? `Models from: ${provider}` : undefined}
+              className="w-48 rounded-lg border border-ink/15 px-2 py-1 text-xs">
+              <option value="">Select to save…</option>
+              {models.map((m) => <option key={m} value={m}>{m}{m === current ? ' (current)' : ''}</option>)}
+            </select>
+            <Button variant="ghost" size="sm" onClick={load} disabled={busy} title="Refresh model list">
+              {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+            </Button>
+          </>
         ) : (
           <Button variant="ghost" size="sm" onClick={load} disabled={busy}>
             {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Load available models'}
           </Button>
         )}
       </span>
+      {models && provider && <p className="mt-1 w-full text-[11px] text-ink/50">{models.length} model{models.length === 1 ? '' : 's'} from {provider === 'gemini' ? 'Google Gemini' : 'OpenAI-compatible'} — only this provider's models are listed.</p>}
       {e && <p className="text-xs text-red-600">{e}</p>}
       {models && current && !models.includes(current) && (
         <p className="text-xs text-amber-700">Saved model "{current}" is not in this key's list — pick one above.</p>
@@ -256,12 +265,23 @@ export default function IntegrationsAdmin() {
 
         <IntegrationCard title="AI Assistant" onTest={() => runTest('ai')} testing={testing === 'ai'} check={data.lastChecks?.ai}>
           <Row label="Provider" value={data.ai.provider === 'gemini' ? 'Google Gemini (auto-detected)' : 'OpenAI / OpenAI-compatible'} ok={data.ai.apiKey === 'configured'} />
-          <Row label="API key" value={data.ai.apiKey} ok={data.ai.apiKey === 'configured'} />
-          <Row label="Model" value={data.ai.model} ok={null} />
+          <Row label="API key" value={<>{data.ai.apiKey}{data.ai.apiKeySource === 'environment' && <span className="ml-1 text-xs text-ink/50">(server env)</span>}</>} ok={data.ai.apiKey === 'configured'} />
+          <Row label="Model" value={<>{data.ai.model}{data.ai.modelSource === 'environment' && <span className="ml-1 text-xs text-ink/50">(server env)</span>}</>} ok={null} />
           <Row label="Endpoint" value={data.ai.baseUrl ?? '—'} ok={Boolean(data.ai.baseUrl)} />
+          {data.ai.envOverrides?.length > 0 && (
+            <p className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800">
+              Server environment variable{data.ai.envOverrides.length > 1 ? 's' : ''} <code>{data.ai.envOverrides.join(', ')}</code> override{data.ai.envOverrides.length > 1 ? '' : 's'} your dashboard-saved value{data.ai.envOverrides.length > 1 ? 's' : ''}.
+              Remove {data.ai.envOverrides.length > 1 ? 'them' : 'it'} from the Vercel project environment to use the dashboard value.
+            </p>
+          )}
+          {data.ai.savedInDashboard && data.ai.apiKey === 'not configured' && (
+            <p className="rounded-xl bg-amber-50 p-2.5 text-xs text-amber-800">
+              A key is saved but cannot be read — set SECRETS_ENCRYPTION_KEY in the Vercel environment and redeploy.
+            </p>
+          )}
           <SecretField configured={data.ai.apiKey === 'configured'} name="AI_API_KEY" label="API key — save / replace" onSaved={(m) => { setNotice(m); void refetch() }} />
           <SecretField configured name="AI_MODEL" label="~Model (e.g. gpt-4o-mini)" onSaved={(m) => { setNotice(m); void refetch() }} />
-          <ModelPicker current={data.ai.model ?? ''} onSaved={(m) => { setNotice(m); void refetch() }} />
+          <ModelPicker key={`${data.ai.provider}:${data.ai.baseUrl ?? ''}`} current={data.ai.model ?? ''} onSaved={(m) => { setNotice(m); void refetch() }} />
           <SecretField configured={Boolean(data.ai.baseUrl)} name="AI_BASE_URL" label="~Custom endpoint URL (optional)" onSaved={(m) => { setNotice(m); void refetch() }} />
           <p className="mt-3 text-xs text-ink/50">
             Any OpenAI-compatible chat-completions API works. Leave the endpoint blank for OpenAI;

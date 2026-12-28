@@ -40,7 +40,10 @@ const lastGen = new Map() // uid → ts (per-isolate rate limit)
  *  kind 'gemini'  → native Google API, x-goog-api-key header
  *  kind 'openai'  → OpenAI-compatible chat-completions, Bearer header */
 export function resolveAiConfig(env) {
-  const isGemini = String(env.AI_API_KEY ?? '').startsWith('AIza') && !env.AI_BASE_URL
+  // An "AIza…" key is always a Google AI Studio key → native Gemini API.
+  // AI_BASE_URL is only meaningful for non-Google (OpenAI-compatible) keys —
+  // sending a Gemini key as Bearer to a custom endpoint can never work.
+  const isGemini = String(env.AI_API_KEY ?? '').startsWith('AIza')
   return {
     kind: isGemini ? 'gemini' : 'openai',
     isGemini,

@@ -84,12 +84,27 @@ export async function getIntegrationStatus(env, auth) {
       lastFailed: (await dbList(env, 'email_log', "status=eq.failed&order=createdAt.desc&limit=1", 'kind,error,"createdAt"').catch(() => []))[0] ?? null,
       note: 'Application emails (orders, payments, deliveries) send via Resend. Supabase Auth emails (confirm, reset) use Supabase’s own delivery unless SMTP is reconfigured.',
     },
-    ai: {
-      apiKey: b(env.AI_API_KEY),
-      model: resolveAiConfig(env).model,
-      provider: resolveAiConfig(env).isGemini ? 'gemini' : 'openai-compatible',
-      baseUrl: redactedBase(resolveAiConfig(env).base),
-    },
+    ai: await (async () => {
+      const cfg = resolveAiConfig(env)
+      // Which AI names are saved in app_secrets vs resolved from server env?
+      // env vars always win — surfacing this prevents "saved a Gemini key but
+      // the picker shows OpenAI models" mysteries caused by stale env vars.
+      const stored = new Set(
+        (await dbList(env, 'app_secrets', 'name=in.(AI_API_KEY,AI_BASE_URL,AI_MODEL)', 'name').catch(() => []))
+          .map((r) => r.name))
+      const fromDb = env.__secretSources ?? {}
+      const envOverrides = [...stored].filter((n) => !fromDb[n] && env[n])
+      return {
+        apiKey: b(env.AI_API_KEY),
+        apiKeySource: env.AI_API_KEY ? (fromDb.AI_API_KEY ? 'dashboard' : 'environment') : null,
+        model: cfg.model,
+        modelSource: env.AI_MODEL ? (fromDb.AI_MODEL ? 'dashboard' : 'environment') : 'default',
+        provider: cfg.isGemini ? 'gemini' : 'openai-compatible',
+        baseUrl: redactedBase(cfg.base),
+        savedInDashboard: stored.size > 0,
+        envOverrides,
+      }
+    })(),
     secrets: {
       // Whether AES-256-GCM credential storage is available (master key in Vercel env).
       encryption: env.SECRETS_ENCRYPTION_KEY ? 'configured' : 'missing',

@@ -14,7 +14,12 @@ export interface IntegrationStatus {
     lastFailedPayment: { reference: string; updatedAt: string } | null
   }
   cloudinary: { cloudName: string | null; apiKey: string; apiSecret: string }
-  ai: { apiKey: string; model: string; provider: string; baseUrl: string | null }
+  ai: {
+    apiKey: string; apiKeySource: 'dashboard' | 'environment' | null
+    model: string; modelSource: 'dashboard' | 'environment' | 'default'
+    provider: string; baseUrl: string | null
+    savedInDashboard: boolean; envOverrides: string[]
+  }
   email: {
     provider: string
     configured: boolean

@@ -36,9 +36,12 @@ export async function withSecrets(env) {
     cached = { map, exp: Date.now() + CACHE_MS }
   }
   if (!cached.map.size) return env
-  const merged = { ...env }
+  const merged = { ...env, __secretSources: {} }
   for (const [name, value] of cached.map) {
-    if (!merged[name]) merged[name] = value
+    if (!merged[name]) {
+      merged[name] = value
+      merged.__secretSources[name] = 'database'
+    }
   }
   return merged
 }
