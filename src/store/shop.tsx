@@ -4,6 +4,7 @@ import { animalById } from '@/data/animals'
 import { lookupAnimal, registerAnimals } from '@/services/registry'
 import { animals as demoAnimals } from '@/data/animals'
 import { useAuth } from '@/contexts/AuthContext'
+import { getDisplayCurrency, setDisplayCurrency, type DisplayCurrency } from '@/lib/format'
 import { loadRemote, mergeRemote, setItem, removeItem } from '@/services/cartSync'
 
 registerAnimals(demoAnimals)
@@ -18,6 +19,8 @@ interface ShopState {
   saved: Animal[]
   cartCount: number
   subtotal: number
+  displayCurrency: DisplayCurrency
+  setCurrency: (code: DisplayCurrency) => void
   addToCart: (id: string) => boolean
   removeFromCart: (id: string) => void
   clearCart: () => void
@@ -41,6 +44,10 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [cartIds, setCartIds] = useState<string[]>(() => load('pawmart_cart'))
   const [wishlistIds, setWishlistIds] = useState<string[]>(() => load('pawmart_wishlist'))
   const [savedIds, setSavedIds] = useState<string[]>(() => load('pawmart_saved'))
+  const [displayCurrency, setCurrencyState] = useState<DisplayCurrency>(() => {
+    setDisplayCurrency(localStorage.getItem('pawmart_currency') ?? 'USD')
+    return getDisplayCurrency()
+  })
   const hydratedFor = useRef<string | null>(null)
 
   // On sign-in: merge the local guest selections into the user's cloud
@@ -68,6 +75,12 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   useEffect(() => localStorage.setItem('pawmart_cart', JSON.stringify(cartIds)), [cartIds])
   useEffect(() => localStorage.setItem('pawmart_wishlist', JSON.stringify(wishlistIds)), [wishlistIds])
   useEffect(() => localStorage.setItem('pawmart_saved', JSON.stringify(savedIds)), [savedIds])
+
+  const setCurrency = (code: DisplayCurrency) => {
+    setDisplayCurrency(code)
+    setCurrencyState(code)
+    localStorage.setItem('pawmart_currency', code)
+  }
 
   const uid = user?.id
   const addToCart = (id: string) => {
@@ -110,6 +123,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       saved: resolve(savedIds),
       cartCount: cart.length,
       subtotal: cart.reduce((s, a) => s + a.price, 0),
+      displayCurrency,
+      setCurrency,
       addToCart,
       removeFromCart,
       clearCart,
@@ -117,7 +132,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       saveForLater,
       moveToCart,
     }
-  }, [cartIds, wishlistIds, savedIds])
+  }, [cartIds, wishlistIds, savedIds, displayCurrency])
 
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>
 }

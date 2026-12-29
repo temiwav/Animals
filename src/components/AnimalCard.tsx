@@ -43,6 +43,11 @@ export function AnimalCard({ animal }: { animal: Animal }) {
           {animal.status === 'reserved' && <Badge tone="neutral">Reserved</Badge>}
           {animal.status === 'sold' && <Badge tone="red">Sold</Badge>}
         </div>
+        {animal.representativeImage && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-ink/70 px-2.5 py-1 text-[10px] font-medium text-white">
+            Representative photo
+          </span>
+        )}
         <button
           onClick={() => toggleWishlist(animal.id)}
           aria-label="Toggle wishlist"

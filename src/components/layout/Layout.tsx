@@ -5,6 +5,7 @@ import { Logo } from '@/components/Logo'
 import { useShop } from '@/store/shop'
 import { useAuth } from '@/contexts/AuthContext'
 import { cn } from '@/lib/utils'
+import { DISPLAY_CURRENCIES, type DisplayCurrency } from '@/lib/format'
 
 const NAV = [
   { to: '/shop', label: 'Shop All' },
@@ -17,7 +18,7 @@ const NAV = [
 ]
 
 export function Layout() {
-  const { cartCount, wishlistIds } = useShop()
+  const { cartCount, wishlistIds, displayCurrency, setCurrency } = useShop()
   const { user, profile } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [q, setQ] = useState('')
@@ -39,7 +40,17 @@ export function Layout() {
             Free delivery on eligible animal purchases — <Link to="/offers" className="underline underline-offset-2 hover:text-orange">see details</Link>
           </p>
           <div className="hidden items-center gap-3 sm:flex">
-            <span>United States (USD $)</span>
+            <label className="flex items-center gap-1.5">
+              <span className="sr-only">Display currency</span>
+              <select
+                value={displayCurrency}
+                onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
+                className="cursor-pointer bg-transparent text-cream/90"
+                title="Display currency — checkout charges in USD"
+              >
+                {DISPLAY_CURRENCIES.map((c) => <option key={c} value={c} className="text-ink">{c}</option>)}
+              </select>
+            </label>
             <span className="flex items-center gap-2.5 text-cream/70">
               <Facebook className="h-3.5 w-3.5" /><Instagram className="h-3.5 w-3.5" /><Twitter className="h-3.5 w-3.5" /><Youtube className="h-3.5 w-3.5" />
             </span>

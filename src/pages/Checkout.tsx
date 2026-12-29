@@ -25,7 +25,7 @@ const METHODS: { id: DeliveryMethod; icon: typeof Truck; label: string }[] = [
 interface CouponResult { valid: boolean; discountCents: number; message: string }
 
 export default function Checkout() {
-  const { cart, subtotal, clearCart } = useShop()
+  const { cart, subtotal, clearCart, displayCurrency } = useShop()
   const { user, profile } = useAuth()
   const [delivery, setDelivery] = useState<DeliveryMethod>('standard')
   const [payment, setPayment] = useState<'bachs' | 'pod'>('bachs')
@@ -311,6 +311,9 @@ export default function Checkout() {
             {payment === 'bachs' ? 'Place order — pay with Bachs' : pod ? `Place order — pay ${formatPrice(pod.commitmentCents / 100)} now` : 'Place order'}
           </Button>
           <p className="mt-2 text-center text-[11px] text-ink/45">Availability, totals and discounts are re-checked server-side before the order is recorded.</p>
+          {displayCurrency !== 'USD' && (
+            <p className="mt-1 text-center text-[11px] text-ink/45">{displayCurrency} amounts are indicative — your order is charged in USD.</p>
+          )}
         </aside>
       </form>
     </div>

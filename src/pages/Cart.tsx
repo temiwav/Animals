@@ -6,7 +6,7 @@ import { ageLabel, discountPct, formatPrice } from '@/lib/format'
 import { useShop } from '@/store/shop'
 
 export default function Cart() {
-  const { cart, saved, removeFromCart, saveForLater, moveToCart, subtotal } = useShop()
+  const { cart, saved, removeFromCart, saveForLater, moveToCart, subtotal, displayCurrency } = useShop()
   const savings = cart.reduce((s, a) => s + (a.originalPrice ? a.originalPrice - a.price : 0), 0)
   const delivery = 0 // estimated at checkout — delivery fee set per destination in later phases
   const total = subtotal + delivery
@@ -65,6 +65,9 @@ export default function Cart() {
               <div className="flex justify-between"><dt>Estimated delivery</dt><dd className="text-ink/50">Calculated at checkout</dd></div>
               <div className="flex justify-between border-t border-ink/10 pt-3 text-base font-bold"><dt>Total</dt><dd className="text-green">{formatPrice(total)}</dd></div>
             </dl>
+            {displayCurrency !== 'USD' && (
+              <p className="mt-2 text-[11px] text-ink/45">Amounts in {displayCurrency} are indicative conversions — checkout charges in USD.</p>
+            )}
             <Link to="/checkout" className={`btn-pill mt-5 w-full bg-green text-white hover:bg-green-deep ${cart.length === 0 && 'pointer-events-none opacity-50'}`}>
               Proceed to checkout <ArrowRight className="h-4 w-4" />
             </Link>

@@ -60,6 +60,10 @@ function rowToAnimal(r: AnimalRow, images?: string[]): Animal {
     status: r.status as Animal['status'],
     location: r.locationLabel ?? '',
     images: images?.length ? images : r.primaryImage ? [r.primaryImage] : ['/paw.svg'],
+    // Bundled stock (/images/*) and the paw.svg fallback are representative —
+    // only real per-animal photos (uploaded storage URLs, owner archives) are not.
+    representativeImage: (images?.length ? images : r.primaryImage ? [r.primaryImage] : ['/paw.svg'])
+      .every((u) => !u || u === '/paw.svg' || u.startsWith('/images/')),
     description: r.description ?? '',
     healthSummary: r.healthSummary ?? '',
     vetVerified: r.medicalVerificationStatus === 'verified',

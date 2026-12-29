@@ -97,6 +97,11 @@ export default function AnimalDetail() {
             <Link to={`/shop?breed=${animal.breedSlug}`} className="font-medium text-green hover:underline">{animal.breedName}</Link>
             {' '}· {ageLabel(animal.ageMonths)} · <MapPin className="inline h-4 w-4" /> {animal.location}
           </p>
+          {animal.representativeImage && (
+            <p className="mt-2 rounded-lg bg-beige/60 px-3 py-2 text-xs text-ink/60">
+              Photos shown are representative of this breed — photographs of the actual animal will be added soon.
+            </p>
+          )}
 
           <div className="mt-5 flex items-baseline gap-3">
             <span className="text-3xl font-bold text-green">{formatPrice(animal.price)}</span>

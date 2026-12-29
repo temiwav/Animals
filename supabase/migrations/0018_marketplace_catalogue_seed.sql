@@ -9,7 +9,7 @@
 --   * All animals: status='draft', published=false → invisible on the
 --     storefront until an admin reviews and publishes.
 --   * No images are assigned — owner uploads photos via Admin → Animals/Media.
---   * Prices are INDICATIVE Nigerian-market estimates in NGN (kobo), flagged
+--   * Prices are INDICATIVE estimates in USD cents, flagged
 --     as estimates in internalNotes — not verified breeder quotes.
 --   * Medical rows are recordType-scaffolded placeholders with status
 --     'not_submitted'. No vaccination dates, vet names, exam results,
@@ -77,244 +77,244 @@ values
    current_date - interval '8 months', 8,'male',14.5,'Golden','large','Feathered golden coat; white chest blaze',
    'Rex is a young Golden Retriever with the breed''s trademark sunny disposition — eager to greet everyone, soft-mouthed and quick to learn. Already responding well to basic cues, he''ll slot comfortably into a family that can give him daily exercise and company.',
    'Friendly, eager to please, confident','Daily walks (45–60 min) and play; weekly brushing, more in shedding season; positive-reinforcement training continues to pay off at this age.','Adolescent energy — needs consistent daily exercise and chew outlets.',
-   85000000,NULL,'NGN','draft',false,true,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate, not a verified quote. Review price, upload photos, complete medical records, then publish. DOB estimated from stated age.'),
+   95000,NULL,'USD','draft',false,true,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate, not a verified quote. Review price, upload photos, complete medical records, then publish. DOB estimated from stated age.'),
 
   ('pet-dog-1002','PET-DOG-1002','Cooper','dogs','dogs','breed-labrador-retriever','labrador-retriever','Labrador Retriever',
    current_date - interval '10 months', 10,'male',19.0,'Black','large','Athletic black coat; otter tail',
    'Cooper is a food-motivated, good-humoured young Labrador — the classic all-round family dog. He travels well, settles indoors and retrieves anything thrown for him.',
    'Outgoing, gentle, food-driven','45–60 min daily exercise; watch weight carefully — Labradors gain easily; weekly brushing.','Prone to weight gain — measured feeding recommended.',
-   60000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate, not a verified quote. Review before publishing. DOB estimated.'),
+   85000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate, not a verified quote. Review before publishing. DOB estimated.'),
 
   ('pet-dog-1003','PET-DOG-1003','Bruno','dogs','dogs','breed-german-shepherd','german-shepherd','German Shepherd',
    current_date - interval '12 months', 12,'male',26.0,'Black & tan','large','Classic saddle markings; erect ears',
    'Bruno is a one-year-old German Shepherd — intelligent, loyal and already showing the focus the breed is known for. Best suited to an owner who enjoys training and can give him structure and purpose.',
    'Loyal, focused, protective','90+ min daily exercise plus mental work; firm, consistent training; heavy seasonal shedding — brush several times a week.','Working breed — under-stimulation leads to problem behaviours.',
-   55000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. Experienced-owner breed. DOB estimated.'),
+   95000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. Experienced-owner breed. DOB estimated.'),
 
   ('pet-dog-1004','PET-DOG-1004','Teddy','dogs','dogs','breed-french-bulldog','french-bulldog','French Bulldog',
    current_date - interval '9 months', 9,'male',10.5,'Fawn','small','Bat ears; compact muscular frame',
    'Teddy is a compact, comical French Bulldog — happy with short walks and long naps, and deeply attached to his people. Ideal for apartment living with moderate activity.',
    'Affectionate, playful, easy-going','Short daily walks; keep cool — brachycephalic breeds overheat easily; clean facial folds weekly; minimal grooming.','Brachycephalic — heat-sensitive; avoid strenuous exercise in hot weather.',
-   220000000,260000000,'NGN','draft',false,true,true,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate; premium-breed pricing needs market check before publishing. DOB estimated.'),
+   280000,320000,'USD','draft',false,true,true,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate; premium-breed pricing needs market check before publishing. DOB estimated.'),
 
   ('pet-dog-1005','PET-DOG-1005','Milo','dogs','dogs','breed-miniature-poodle','miniature-poodle','Miniature Poodle',
    current_date - interval '7 months', 7,'male',6.0,'Apricot','small','Dense curly apricot coat',
    'Milo is a bright, sprightly Miniature Poodle — hypoallergenic-coated and sharp enough to learn new tricks in a few sessions. A great fit for owners who want a clever, low-shedding companion.',
    'Bright, playful, alert','Professional grooming every 6–8 weeks; 30–45 min daily exercise plus puzzle play; brush coat between grooms.','Coat mats without routine grooming.',
-   70000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   110000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-dog-1006','PET-DOG-1006','Rocky','dogs','dogs','breed-rottweiler','rottweiler','Rottweiler',
    current_date - interval '14 months', 14,'male',38.0,'Black & tan','giant','Powerful build; defined rust markings',
    'Rocky is a confident young Rottweiler — steady, loyal and naturally protective. He needs an experienced owner committed to ongoing socialisation and clear boundaries.',
    'Confident, steady, devoted','60+ min daily exercise; ongoing socialisation essential; firm, reward-based training; light grooming.','Guardian breed — requires experienced handling and continued socialisation.',
-   50000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. Experienced-owner breed. DOB estimated.'),
+   90000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. Experienced-owner breed. DOB estimated.'),
 
   ('pet-dog-1007','PET-DOG-1007','Leo','dogs','dogs','breed-siberian-husky','siberian-husky','Siberian Husky',
    current_date - interval '11 months', 11,'male',21.0,'Grey & white','medium','Blue eyes; thick double coat',
    'Leo is a striking blue-eyed Husky — friendly, dramatic and bursting with energy. Huskies are runners and escape artists, so a secure compound and an active household are essential.',
    'Energetic, independent, sociable','90+ min daily exercise; never off-lead in unsecured areas; heavy double coat — brush often, especially during seasonal blows.','High escape drive — secure fencing mandatory; struggles in sustained heat.',
-   75000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. Note heat-management needs in Nigerian climate. DOB estimated.'),
+   110000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. Note heat-management needs in hot climates. DOB estimated.'),
 
   ('pet-dog-1008','PET-DOG-1008','Archie','dogs','dogs','breed-pomeranian','pomeranian','Pomeranian',
    current_date - interval '6 months', 6,'male',2.8,'Orange sable','small','Profuse fox-like coat; plumed tail',
    'Archie is a bold little Pomeranian — a big personality in a tiny, fluffy package. Alert and vocal, he makes an excellent compact companion for city living.',
    'Lively, bold, affectionate','Short daily walks plus indoor play; brush the dense double coat 3–4 times weekly; dental care important in toy breeds.','Toy breed — fragile; supervise around children and larger dogs.',
-   90000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   140000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-dog-1009','PET-DOG-1009','Toby','dogs','dogs','breed-shih-tzu','shih-tzu','Shih Tzu',
    current_date - interval '8 months', 8,'male',5.5,'White & gold','small','Flowing coat; short muzzle',
    'Toby is a sweet-natured Shih Tzu bred purely for companionship — cheerful, adaptable and content in smaller homes. His coat can be kept long or clipped short for easy care.',
    'Affectionate, gentle, adaptable','Daily short walks; daily brushing if kept in full coat, or regular clipping; clean face folds and eyes daily.','Brachycephalic — moderate heat sensitivity.',
-   35000000,42000000,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   65000,78000,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-dog-1010','PET-DOG-1010','Max','dogs','dogs','breed-beagle','beagle','Beagle',
    current_date - interval '9 months', 9,'male',10.0,'Tricolour','small','Classic tricolour markings; long ears',
    'Max is a merry, nose-first Beagle — endlessly curious and brilliant with children. His nose rules his world, so secure walks and recall training matter.',
    'Merry, curious, determined','45–60 min daily exercise with sniffing time; keep on lead in open areas; weekly ear checks — long ears trap moisture.','Scent-driven — unreliable off-lead recall; watch weight.',
-   60000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   90000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
 -- ------------------------------------------------------------ dogs 11-20
   ('pet-dog-1011','PET-DOG-1011','Diesel','dogs','dogs','breed-doberman-pinscher','doberman-pinscher','Doberman Pinscher',
    current_date - interval '13 months', 13,'male',34.0,'Black & rust','large','Sleek coat; cropped-ear silhouette (natural ears)',
    'Diesel is an athletic young Doberman — loyal, watchful and exceptionally trainable. He bonds hard to his handler and needs a confident owner and a job to do.',
    'Alert, loyal, obedient','60–90 min daily exercise plus training; minimal grooming; ongoing socialisation for a balanced guardian temperament.','Working guardian — needs experienced handling and structured training.',
-   65000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. Experienced-owner breed. DOB estimated.'),
+   110000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. Experienced-owner breed. DOB estimated.'),
 
   ('pet-dog-1012','PET-DOG-1012','Titan','dogs','dogs','breed-cane-corso','cane-corso','Cane Corso',
    current_date - interval '16 months', 16,'male',44.0,'Grey brindle','giant','Massive frame; brindle coat',
    'Titan is a powerful teenage Cane Corso — calm and deeply loyal with his family, reserved with strangers. A serious guardian breed for experienced owners only.',
    'Protective, calm, confident','60+ min daily exercise; firm consistent training from day one; early and continuing socialisation; light grooming.','Giant guardian breed — experienced owners only; verify local ownership rules.',
-   120000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. Experienced-owner breed. DOB estimated.'),
+   190000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. Experienced-owner breed. DOB estimated.'),
 
   ('pet-dog-1013','PET-DOG-1013','Bear','dogs','dogs','breed-chow-chow','chow-chow','Chow Chow',
    current_date - interval '12 months', 12,'male',25.0,'Red','medium','Dense lion-mane ruff; blue-black tongue',
    'Bear is a dignified, cat-like Chow Chow — loyal to his own people, reserved with strangers and happiest with calm, respectful handling.',
    'Dignified, loyal, independent','Moderate daily exercise; very dense coat — thorough brushing 2–3 times weekly; keep cool in hot weather.','Heat-sensitive heavy coat; aloof — suit experienced, patient owners.',
-   95000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   140000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-dog-1014','PET-DOG-1014','Oscar','dogs','dogs','breed-dachshund','dachshund','Dachshund',
    current_date - interval '10 months', 10,'male',7.5,'Chocolate & tan','small','Long body, short legs; smooth coat',
    'Oscar is a brave, comical Dachshund — a big character in a small body who adores burrowing under blankets. Best in homes that respect his long spine: no stairs marathons or sofa launches.',
    'Brave, clever, stubborn','Two short daily walks; protect his back — use ramps, avoid jumping off furniture; weekly brushing.','IVDD-prone back — handle carefully; discourage jumping and stairs.',
-   55000000,65000000,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   85000,100000,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-dog-1015','PET-DOG-1015','Casper','dogs','dogs','breed-maltese','maltese','Maltese',
    current_date - interval '7 months', 7,'male',3.4,'White','small','Silky white floor-length coat',
    'Casper is a gentle, sprightly Maltese — a true lap companion that travels beautifully and thrives on closeness with his people.',
    'Gentle, playful, affectionate','Short daily walks; daily gentle brushing or keep clipped; tear-stain care; regular dental attention.','Toy breed — delicate frame; prone to tear staining.',
-   70000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   110000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-dog-1016','PET-DOG-1016','Ollie','dogs','dogs','breed-yorkshire-terrier','yorkshire-terrier','Yorkshire Terrier',
    current_date - interval '8 months', 8,'male',2.6,'Blue & tan','small','Fine silky steel-blue coat',
    'Ollie is a feisty little Yorkshire Terrier — devoted, watchful and full of terrier spirit despite his handbag size.',
    'Bold, devoted, sprightly','Short daily walks plus play; daily brushing in full coat or regular trims; dental care routine essential for toys.','Toy breed — fragile; low tolerance for rough handling.',
-   65000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   100000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-dog-1017','PET-DOG-1017','Ace','dogs','dogs','breed-belgian-malinois','belgian-malinois','Belgian Malinois',
    current_date - interval '15 months', 15,'male',28.0,'Fawn & black','large','Lean athletic build; black mask',
    'Ace is a high-drive young Malinois — exceptionally intelligent and bred to work. He is NOT a casual pet: he needs an experienced, very active owner and daily structured work or sport.',
    'Driven, intense, brilliant','2+ hrs daily exercise and training; thrives on obedience, agility or detection work; minimal grooming.','Very high drive — experienced working-dog homes only.',
-   80000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. Working breed — screen buyers carefully. DOB estimated.'),
+   140000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. Working breed — screen buyers carefully. DOB estimated.'),
 
   ('pet-dog-1018','PET-DOG-1018','Scout','dogs','dogs','breed-border-collie','border-collie','Border Collie',
    current_date - interval '11 months', 11,'male',18.5,'Black & white','medium','Classic collie markings; intense gaze',
    'Scout is a whip-smart young Border Collie — the athlete-scholar of the dog world. He needs a home that will give his brain a daily workout, not just his legs.',
    'Brilliant, energetic, responsive','90+ min daily exercise plus training/games; weekly brushing; without mental work he will invent his own (unwanted) jobs.','Under-stimulated collies develop compulsive behaviours — needs work.',
-   60000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   95000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-dog-1019','PET-DOG-1019','Duke','dogs','dogs','breed-american-bully','american-bully','American Bully',
    current_date - interval '12 months', 12,'male',30.0,'Blue','large','Compact muscular build; broad head',
    'Duke is a people-soft American Bully — bred for a stable, gentle family temperament behind the muscular looks. Sociable, steady and devoted.',
    'Gentle, confident, loyal','45–60 min daily exercise; positive training; minimal grooming; keep lean — the breed gains easily.','Muscular breed — maintain healthy weight; verify local breed rules.',
-   100000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   160000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-dog-1020','PET-DOG-1020','Zeus','dogs','dogs','breed-boxer','boxer','Boxer',
    current_date - interval '10 months', 10,'male',26.0,'Fawn & white','large','Flashy fawn coat; white markings',
    'Zeus is a bouncy young Boxer — exuberant, patient with children and famously clownish. Boxers stay puppyish for years, which is half their charm.',
    'Playful, loyal, exuberant','60+ min daily play/exercise; short easy-care coat; channel jumping-up with early training.','Slow-maturing — adolescent energy continues to ~2 years.',
-   55000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   90000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
 -- ------------------------------------------------------------- cats 1-10
   ('pet-cat-2001','PET-CAT-2001','Oliver','cats','cats','breed-maine-coon','maine-coon','Maine Coon',
    current_date - interval '9 months', 9,'male',4.8,'Brown tabby','large','Tufted ears; bushy tail; shaggy coat',
    'Oliver is a young Maine Coon — a gentle giant in the making, sociable and dog-like in the way he follows people around. Expect a large, laid-back adult.',
    'Gentle, sociable, playful','Weekly brushing to prevent mats; sturdy climbing furniture; still growing — Maine Coons mature slowly to 3–5 years.',NULL,
-   80000000,NULL,'NGN','draft',false,true,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   130000,NULL,'USD','draft',false,true,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2002','PET-CAT-2002','Luna','cats','cats','breed-ragdoll','ragdoll','Ragdoll',
    current_date - interval '8 months', 8,'female',3.9,'Blue point','medium','Blue eyes; silky colourpoint coat',
    'Luna is a classic Ragdoll — soft, floppy and endlessly gentle. She goes limp in your arms and greets her people at the door.',
    'Gentle, docile, affectionate','Weekly combing; strictly indoor lifestyle recommended — Ragdolls are too trusting for outdoors.',NULL,
-   70000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   110000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2003','PET-CAT-2003','Nala','cats','cats','breed-british-shorthair','british-shorthair','British Shorthair',
    current_date - interval '10 months', 10,'female',4.2,'Blue','medium','Dense plush blue coat; round copper eyes',
    'Nala is a calm, plush British Shorthair — independent but loyal, happy to share your sofa without demanding constant attention.',
    'Calm, independent, loyal','Weekly brushing; moderate play; watch weight — the breed is prone to becoming round as well as plush.',NULL,
-   60000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   95000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2004','PET-CAT-2004','Coco','cats','cats','breed-bengal','bengal','Bengal',
    current_date - interval '9 months', 9,'female',4.0,'Brown rosetted','medium','Glittered rosetted coat; athletic build',
    'Coco is a high-energy Bengal with stunning rosettes — athletic, clever and interactive. She needs play, climbing space and engagement, not just a windowsill.',
    'Active, confident, interactive','Daily interactive play (wand toys, fetch); tall cat tree and climbing routes; short easy-care coat.',NULL,
-   100000000,NULL,'NGN','draft',false,true,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate; premium breed — verify market. DOB estimated.'),
+   160000,NULL,'USD','draft',false,true,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate; premium breed — verify market. DOB estimated.'),
 
   ('pet-cat-2005','PET-CAT-2005','Felix','cats','cats','breed-scottish-fold','scottish-fold','Scottish Fold',
    current_date - interval '11 months', 11,'male',4.3,'Grey','small','Folded ears; round expressive face',
    'Felix is a sweet, soft-spoken Scottish Fold. His folded ears come from a cartilage gene that needs monitoring — his home should commit to regular vet checks and gentle handling.',
    'Sweet, calm, adaptable','Weekly grooming; monitor joints/gait — fold gene can cause cartilage disease; keep lean to protect joints.','Fold-gene cartilage risk — needs ongoing joint monitoring.',
-   70000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. Disclose fold-gene health monitoring to buyer. DOB estimated.'),
+   110000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. Disclose fold-gene health monitoring to buyer. DOB estimated.'),
 
   ('pet-cat-2006','PET-CAT-2006','Cleo','cats','cats','breed-persian','persian','Persian',
    current_date - interval '12 months', 12,'female',3.8,'White','medium','Long flowing coat; flat face',
    'Cleo is a serene, glamorous Persian — quiet, gentle and happy in calm homes. Her coat is a daily commitment, and her flat face needs routine eye care.',
    'Serene, gentle, quiet','Daily combing to prevent mats; daily eye cleaning (flat-faced breed); indoor lifestyle.','Brachycephalic + long coat — daily grooming and eye care required.',
-   30000000,36000000,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   60000,72000,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2007','PET-CAT-2007','Shadow','cats','cats','breed-siamese','siamese','Siamese',
    current_date - interval '8 months', 8,'male',3.6,'Seal point','medium','Dark points; vivid blue eyes',
    'Shadow is a vocal, devoted Siamese — he will tell you about his day in detail and wants to be wherever you are. Best for owners who enjoy a chatty, involved cat.',
    'Vocal, social, clever','Interactive daily play; minimal grooming; dislikes being left alone long — consider a companion pet.',NULL,
-   35000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   65000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2008','PET-CAT-2008','Willow','cats','cats','breed-sphynx','sphynx','Sphynx',
    current_date - interval '10 months', 10,'female',3.2,'Pink-grey','medium','Hairless; warm suede skin; large ears',
    'Willow is an extroverted Sphynx — a warm, people-obsessed cat who needs skin care, warmth and company in exchange for nonstop affection.',
    'Extroverted, affectionate, energetic','Weekly bathing (skin oils build up without fur); keep warm — sweaters/heated beds in cold rooms; strictly indoor.','Hairless — needs regular bathing, warmth and sun protection.',
-   120000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. Educate buyer on skin-care routine. DOB estimated.'),
+   180000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. Educate buyer on skin-care routine. DOB estimated.'),
 
   ('pet-cat-2009','PET-CAT-2009','Mochi','cats','cats','breed-russian-blue','russian-blue','Russian Blue',
    current_date - interval '9 months', 9,'male',4.0,'Blue-grey','medium','Short plush double coat; green eyes',
    'Mochi is an elegant Russian Blue — quiet, gentle and devoted to his chosen people while politely reserved with strangers.',
    'Gentle, quiet, loyal','Low-maintenance coat — weekly brush; routine-loving; appreciates calm, predictable homes.',NULL,
-   50000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   80000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2010','PET-CAT-2010','Pepper','cats','cats','breed-american-shorthair','american-shorthair','American Shorthair',
    current_date - interval '12 months', 12,'female',4.1,'Silver tabby','medium','Classic silver tabby markings',
    'Pepper is an easy-going American Shorthair — healthy, adaptable and low-fuss. A dependable choice for first-time cat owners.',
    'Easy-going, adaptable, gentle','Weekly brushing; self-entertains well; watch portions to keep her trim.',NULL,
-   25000000,30000000,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   40000,48000,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
 -- ------------------------------------------------------------ cats 11-20
   ('pet-cat-2011','PET-CAT-2011','Sage','cats','cats','breed-abyssinian','abyssinian','Abyssinian',
    current_date - interval '8 months', 8,'male',3.5,'Ruddy','medium','Ticked agouti coat; lithe build',
    'Sage is a busy, athletic Abyssinian — always in motion and endlessly curious. He needs vertical space and an owner who enjoys an interactive cat.',
    'Active, curious, playful','Daily interactive play; climbing trees and shelves; minimal grooming.',NULL,
-   50000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   80000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2012','PET-CAT-2012','Jasper','cats','cats','breed-birman','birman','Birman',
    current_date - interval '10 months', 10,'male',4.4,'Seal point','medium','Blue eyes; white-gloved paws; silky coat',
    'Jasper is a sweet Birman — patient, gentle and people-oriented with trademark white gloves and striking blue eyes.',
    'Sweet, patient, sociable','Silky single coat — comb weekly; indoor lifestyle suits this trusting breed.',NULL,
-   50000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   80000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2013','PET-CAT-2013','Misty','cats','cats','breed-norwegian-forest-cat','norwegian-forest-cat','Norwegian Forest Cat',
    current_date - interval '13 months', 13,'female',5.2,'Grey & white','large','Water-resistant double coat; tufted paws',
    'Misty is a calm, hardy Norwegian Forest Cat — a gentle climber with a magnificent weatherproof coat who enjoys both company and independence.',
    'Calm, hardy, independent','Weekly brushing, more in moult season; loves tall climbing spots; slower-maturing large breed.',NULL,
-   65000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   100000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2014','PET-CAT-2014','Aurora','cats','cats','breed-turkish-angora','turkish-angora','Turkish Angora',
    current_date - interval '9 months', 9,'female',3.0,'White','small','Fine silky coat; plumed tail',
    'Aurora is a graceful Turkish Angora — elegant, playful and surprisingly fond of water. She bonds closely and stays kittenish for years.',
    'Graceful, playful, affectionate','Fine silky coat needs only weekly combing; active — provide play and climbing.',NULL,
-   50000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   80000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2015','PET-CAT-2015','Suki','cats','cats','breed-exotic-shorthair','exotic-shorthair','Exotic Shorthair',
    current_date - interval '11 months', 11,'female',4.0,'Cream','medium','Plush teddy-bear coat; flat face',
    'Suki is a calm Exotic Shorthair — all the sweet Persian temperament in a short, teddy-bear coat that needs only weekly care.',
    'Calm, sweet, quiet','Weekly combing; daily eye cleaning (flat-faced breed); indoor lifestyle.','Brachycephalic — routine eye care needed.',
-   50000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   80000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2016','PET-CAT-2016','Ziggy','cats','cats','breed-burmese','burmese','Burmese',
    current_date - interval '8 months', 8,'male',3.8,'Sable','small','Satin sable coat; golden eyes',
    'Ziggy is a people-loving Burmese — playful, trusting and kittenish well into adulthood. He wants to be in the middle of family life.',
    'People-loving, playful, trusting','Minimal grooming; daily play; dislikes long solitude — suit a home with company.',NULL,
-   40000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   65000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2017','PET-CAT-2017','Pearl','cats','cats','breed-devon-rex','devon-rex','Devon Rex',
    current_date - interval '9 months', 9,'female',2.9,'White','small','Wavy pixie coat; oversized ears',
    'Pearl is a mischievous Devon Rex — an elfin, wave-coated clown who perches on shoulders and learns routines fast.',
    'Mischievous, devoted, active','Minimal grooming — wipe coat occasionally; big ears need weekly checks; keeps warm — feels the cold.',NULL,
-   65000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   100000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2018','PET-CAT-2018','Maple','cats','cats','breed-oriental-shorthair','oriental-shorthair','Oriental Shorthair',
    current_date - interval '10 months', 10,'female',3.4,'Ebony','medium','Sleek ebony coat; large ears',
    'Maple is a sleek, talkative Oriental Shorthair — athletic, affectionate and opinionated. She thrives on attention and conversation.',
    'Talkative, athletic, affectionate','Minimal grooming; daily interactive play; highly social — avoid long solitary days.',NULL,
-   45000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   70000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2019','PET-CAT-2019','Juno','cats','cats','breed-himalayan','himalayan','Himalayan',
    current_date - interval '12 months', 12,'female',4.3,'Seal point','medium','Long coat with dark points; blue eyes',
    'Juno is a placid Himalayan — gentle, quiet and decorative, combining Persian calm with Siamese colourpoints. She needs a groomed, indoor, unhurried home.',
    'Placid, gentle, quiet','Daily combing; flat-faced — daily eye care; indoor lifestyle only.','Long coat + flat face — daily grooming commitment.',
-   40000000,NULL,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.'),
+   65000,NULL,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.'),
 
   ('pet-cat-2020','PET-CAT-2020','Hazel','cats','cats','breed-domestic-shorthair','domestic-shorthair','Domestic Shorthair',
    current_date - interval '14 months', 14,'female',3.9,'Tortoiseshell','medium','Tortoiseshell coat; bright amber eyes',
    'Hazel is a confident tortoiseshell Domestic Shorthair — robust, playful and full of tortie personality. Mixed-ancestry cats like her are often hardy and long-lived.',
    'Confident, playful, independent','Weekly brushing; standard play and enrichment; no breed-specific care needs.',NULL,
-   8000000,12000000,'NGN','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative NGN estimate. DOB estimated.')
+   12000,18000,'USD','draft',false,false,false,false,'Pending veterinary verification.','pending',false,false,false,false,'catalogue-seed-0018','Draft — indicative USD estimate. DOB estimated.')
 on conflict do nothing;
 
 -- ==================================================== medical scaffolds
@@ -339,7 +339,7 @@ on conflict do nothing;
 insert into public.medical_records (id, "animalId", "recordType", status, "internalNotes")
 select 'med-' || a.id || '-vaccination', a.id, 'vaccination', 'not_submitted',
  case when a."categorySlug" = 'dogs'
-   then 'RECOMMENDED schedule only — no vaccinations recorded yet. Typical dog protocol: DHPP core series + rabies per Nigerian veterinary guidance; confirm history with breeder documentation before marking vaccinated.'
+   then 'RECOMMENDED schedule only — no vaccinations recorded yet. Typical dog protocol: DHPP core series + rabies per local veterinary guidance; confirm history with breeder documentation before marking vaccinated.'
    else 'RECOMMENDED schedule only — no vaccinations recorded yet. Typical cat protocol: FVRCP core series + rabies per veterinary guidance; confirm history with breeder documentation before marking vaccinated.'
  end
 from public.animals a

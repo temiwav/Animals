@@ -42,4 +42,7 @@ export interface Animal {
   listedAt: string
   /** Marks demonstration data — demo animals are never genuine stock. */
   isDemo?: boolean
+  /** True when the displayed photo is a placeholder or bundled breed/stock
+   *  image — never imply it depicts the actual animal for sale. */
+  representativeImage?: boolean
 }
